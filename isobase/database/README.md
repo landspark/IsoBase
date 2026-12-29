@@ -86,6 +86,15 @@ user.insert()
 loaded = User.find_by_id(user.id)
 ```
 
+For a local SQLite file, `SqlDbService.sqlite(filepath, overwrite=False)` is a convenience constructor that returns a configured service and, when `overwrite=True`, removes any existing database file first:
+
+```python
+from isobase.database import SqlDbService
+
+service = SqlDbService.sqlite("app.db", overwrite=True)
+service.create_all(Base)
+```
+
 ## Custom Service Instances
 
 Applications that manage their own client/engine can inject it directly, or assign a dedicated service to a specific model class (e.g. for multi-tenant or multi-database setups):

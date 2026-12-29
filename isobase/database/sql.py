@@ -14,6 +14,7 @@ SQL databases.
 # Here put the import lib.
 from __future__ import annotations
 from datetime import datetime, timezone, tzinfo
+from os import path, remove
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Sequence, Tuple, TypeVar
 
 from sqlalchemy import Engine, create_engine, delete as sa_delete, select, update as sa_update
@@ -50,6 +51,29 @@ class SqlDbService(object):
         if uri is not None:
             self.configure(uri=uri, engine_kwargs=engine_kwargs, time_zone=time_zone)
         return
+
+    @classmethod
+    def sqlite(
+        cls,
+        filepath: str = "database.db",
+        overwrite: bool = False,
+    ) -> "SqlDbService":
+        """Creates a service backed by a local SQLite database file.
+
+        The database file is created automatically on first connection.
+
+        Args:
+            filepath (str, optional): Path to the SQLite database file.
+                Defaults to "database.db".
+            overwrite (bool, optional): If True, remove an existing database
+                file before creating the service. Default False.
+
+        Returns:
+            SqlDbService: The configured SQLite service.
+        """
+        if overwrite and path.isfile(filepath):
+            remove(filepath)
+        return cls(uri=f"sqlite:///{filepath}")
 
     def configure(
         self,
