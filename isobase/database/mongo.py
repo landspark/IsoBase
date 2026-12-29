@@ -3,7 +3,7 @@
 """
 This file defines the parent class for MongoDB-backed models.
 
-@File   : mongodb.py
+@File   : mongo.py
 @Created: 2025/04/09 16:17
 @Author : SwordJack
 @Contact: https://github.com/SwordJack/
@@ -14,13 +14,14 @@ from __future__ import annotations
 from abc import ABC
 from datetime import datetime, timezone, tzinfo
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Tuple, TypeVar
-from uuid import uuid4
 
 from bson import ObjectId
 from pymongo import MongoClient
 from pymongo.collection import Collection
 from pymongo.database import Database
 from pymongo.errors import OperationFailure
+
+from isobase.utils import is_none_or_empty, none_if_empty
 
 
 T = TypeVar("T", bound="MongoDbModel")
@@ -116,7 +117,7 @@ class MongoDbService(object):
             RuntimeError: If the service has not been configured.
         """
         if self._client is None:
-            raise RuntimeError("MongoDbService is not configured. Call configure_mongodb() first.")
+            raise RuntimeError("MongoDbService is not configured. Call configure_mongo_db() first.")
         return self._client
 
     @property
@@ -166,11 +167,22 @@ def configure_mongo_db(
 
 
 class MongoDbModel(ABC):
-    """Abstract base model class with common MongoDB operations using PyMongo."""
+    """Abstract base model class with common MongoDB operations using PyMongo.
+
+    Attributes:
+        collection_name (ClassVar[Optional[str]]): MongoDB collection name.
+        datetime_fields (ClassVar[Tuple[str, ...]]): Field names whose
+            ISO-8601 string values are parsed into ``datetime`` by
+            :meth:`from_dict`. Subclasses may extend this tuple to
+            declare additional datetime fields.
+    """
 
     collection_name: ClassVar[Optional[str]] = None
     mongo_service: ClassVar[MongoDbService] = mongo_db
     _supports_transactions: ClassVar[Optional[bool]] = None
+    datetime_fields: ClassVar[Tuple[str, ...]] = ("created_time", "updated_time")
+    created_time: Optional[datetime] = None
+    updated_time: Optional[datetime] = None
 
     def __init__(
         self,
@@ -267,6 +279,10 @@ class MongoDbModel(ABC):
     def from_dict(cls: type[T], data: dict) -> T:
         """Deserializes a dictionary into a model instance.
 
+        ISO-8601 strings for fields declared in :attr:`datetime_fields`
+        are converted to ``datetime``; all other string fields are kept
+        as-is.
+
         Args:
             data (dict): The source dictionary.
 
@@ -274,7 +290,8 @@ class MongoDbModel(ABC):
             MongoDbModel: An instance of the class.
         """
         parsed_data = data.copy()
-        for key, value in parsed_data.items():
+        for key in cls.datetime_fields:
+            value = parsed_data.get(key)
             if isinstance(value, str):
                 try:
                     parsed_data[key] = datetime.fromisoformat(value)
@@ -476,14 +493,17 @@ class MongoDbModel(ABC):
         Returns:
             Any: The inserted document id.
         """
-        self.created_time = datetime.now(tz=self.mongo_service.time_zone)
-        self.updated_time = self.created_time
+        now = datetime.now(tz=self.mongo_service.time_zone)
+        if self.created_time is None:
+            self.created_time = now
+        if self.updated_time is None:
+            self.updated_time = now
         data = self.to_dict(to_database=True)
-        custom_id = data.pop("_id", None)
         data.pop("id", None)
+        if data.get("_id") is None:
+            data.pop("_id", None)
         result = self.get_collection().insert_one(data, session=session)
-        if not custom_id:
-            self._id = result.inserted_id
+        self._id = result.inserted_id
         return result.inserted_id
 
     def update(self, session: Any = None) -> int:
@@ -541,10 +561,15 @@ class MongoDbModel(ABC):
         update_timestamp: bool = True,
         timestamp_field: str = "updated_time",
         skip_none_or_empty: bool = False,
+        empty_as_none: bool = False,
         add_nonexistent_attrs: bool = False,
         session: Any = None,
     ) -> Tuple[List[str], List[str], List[str], str]:
         """Updates selected fields of this instance and syncs with MongoDB.
+
+        Empty values are written as-is by default. Set ``skip_none_or_empty``
+        to skip them, or ``empty_as_none`` to normalize them to ``None`` before
+        updating.
 
         Args:
             mapper (Dict[str, Any]): Dictionary of field names and new values.
@@ -552,12 +577,19 @@ class MongoDbModel(ABC):
             update_timestamp (bool, optional): Whether to update a timestamp field.
             timestamp_field (str, optional): Name of the timestamp field.
             skip_none_or_empty (bool, optional): Whether None or empty values should be skipped.
+            empty_as_none (bool, optional): Whether None or empty values should be normalized to None before updating. Cannot be combined with ``skip_none_or_empty``.
             add_nonexistent_attrs (bool, optional): Whether nonexistent attributes can be declared.
             session (ClientSession, optional): A MongoDB session for transactions.
 
         Returns:
             Tuple[List[str], List[str], List[str], str]: Updated, blocked, nonexistent fields, and summary.
+
+        Raises:
+            ValueError: If both ``skip_none_or_empty`` and ``empty_as_none`` are True.
         """
+        if skip_none_or_empty and empty_as_none:
+            raise ValueError("skip_none_or_empty and empty_as_none cannot both be True.")
+
         editable_attrs = editable_attrs or []
         updated_attrs = []
         blocked_attrs = []
@@ -565,15 +597,16 @@ class MongoDbModel(ABC):
         update_data = {}
 
         for field_name, field_value in mapper.items():
-            if skip_none_or_empty and not field_name:
+            if skip_none_or_empty and is_none_or_empty(field_value):
                 continue
+            if empty_as_none:
+                field_value = none_if_empty(field_value)
             has_attr = hasattr(self, field_name)
             if has_attr or add_nonexistent_attrs:
                 if field_name in editable_attrs or not editable_attrs:
                     if add_nonexistent_attrs or (has_attr and getattr(self, field_name) != field_value):
-                        if field_value or not skip_none_or_empty:
-                            setattr(self, field_name, field_value)
-                            update_data[field_name] = field_value
+                        setattr(self, field_name, field_value)
+                        update_data[field_name] = field_value
                 else:
                     blocked_attrs.append(field_name)
             else:
@@ -739,6 +772,7 @@ class MongoDbModel(ABC):
         source_obj: MongoDbModel,
         synchronize_attributes: Optional[List[str]] = None,
         skip_none_or_empty: bool = False,
+        empty_as_none: bool = False,
     ) -> int:
         """Synchronizes specific attributes from another model to current model.
 
@@ -746,6 +780,7 @@ class MongoDbModel(ABC):
             source_obj (MongoDbModel): The object to synchronize from.
             synchronize_attributes (List[str], optional): The attributes to synchronize.
             skip_none_or_empty (bool, optional): Whether None or empty values should be skipped.
+            empty_as_none (bool, optional): Whether None or empty values should be normalized to None before updating.
 
         Returns:
             int: The number of documents modified.
@@ -758,6 +793,7 @@ class MongoDbModel(ABC):
         updated_fields, _, _, _ = self.update_attributes(
             mapper=attr_mapper,
             skip_none_or_empty=skip_none_or_empty,
+            empty_as_none=empty_as_none,
         )
         if updated_fields:
             modified_count += 1

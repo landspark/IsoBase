@@ -10,7 +10,7 @@
 
 import pytest
 from typing import List
-from isobase.knowledge import KnowledgeBaseService
+from isobase.knowledge import KnowledgeBaseService, RetrievalOption
 from isobase.knowledge.embeddings import BaseEmbeddingClient
 from isobase.knowledge.chunking import FixedSizeChunker
 from isobase.knowledge.stores import MemoryKnowledgeStore
@@ -209,6 +209,41 @@ def test_service_retrieve():
     assert all(hasattr(r, "score") for r in results)
     assert all(r.document is not None for r in results)
 
+
+def test_service_retrieve_with_option():
+    """Test retrieving with an explicit RetrievalOption."""
+    service = KnowledgeBaseService(
+        embedding_client=FakeEmbeddingClient(dimensions=64),
+        store=MemoryKnowledgeStore(),
+        chunker=FixedSizeChunker(chunk_size=50, chunk_overlap=10),
+    )
+
+    kb = service.create_knowledge_base(name="Test KB")
+    service.index_text(kb.id, "RAG is a retrieval technique.", "Doc 1")
+    service.index_text(kb.id, "Vector databases store embeddings.", "Doc 2")
+    service.index_text(kb.id, "Chunking splits documents.", "Doc 3")
+
+    results = service.retrieve(
+        query="RAG retrieval",
+        knowledge_base_id=kb.id,
+        option=RetrievalOption(top_k=1),
+    )
+    assert len(results) == 1
+
+    sparse_results = service.retrieve(
+        query="embeddings",
+        knowledge_base_id=kb.id,
+        option=RetrievalOption(top_k=1, use_sparse=True),
+    )
+    assert len(sparse_results) == 1
+    assert "Vector databases" in sparse_results[0].chunk.content
+
+    context = service.retrieve_as_context(
+        query="embeddings",
+        knowledge_base_id=kb.id,
+        option=RetrievalOption(top_k=1, use_sparse=True),
+    )
+    assert "Vector databases" in context
 
 def test_service_retrieve_empty_query():
     """Test retrieving with empty query."""

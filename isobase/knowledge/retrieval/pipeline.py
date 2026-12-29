@@ -18,7 +18,7 @@ from .sparse import SparseRetrievalItem, SparseRetriever
 
 
 class RetrievalPipeline:
-    """Orchestrates retrieval across the store plus options.
+    """Orchestrates retrieval across the store plus a ``RetrievalOption``.
 
     The pipeline owns the flow: gather candidates from the store, apply
     metadata filtering client-side, and trim to final ``top_k``.
@@ -62,7 +62,7 @@ class RetrievalPipeline:
         self,
         kb_id: str,
         query_embedding: List[float],
-        options: RetrievalOption,
+        option: RetrievalOption,
         query_text: Optional[str] = None,
     ) -> List[RetrievalResult]:
         """Retrieves and ranks results for the given query.
@@ -70,25 +70,25 @@ class RetrievalPipeline:
         Args:
             kb_id: Knowledge base ID to search within.
             query_embedding: Query vector (ignored when
-                ``options.use_sparse`` is ``True``).
-            options: Retrieval options controlling ``candidate_k``,
+                ``option.use_sparse`` is ``True``).
+            option: Retrieval option controlling ``candidate_k``,
                 ``top_k``, ``metadata_filter``, and retrieval mode.
             query_text: Original query text, forwarded to the reranker
                 when available.  **Required** when
-                ``options.use_sparse`` is ``True``.
+                ``option.use_sparse`` is ``True``.
 
         Returns:
-            Up to ``options.top_k`` ranked results, sorted by score
+            Up to ``option.top_k`` ranked results, sorted by score
             descending.  Empty list if the knowledge base is empty.
 
         Raises:
-            ValueError: When ``options.use_sparse`` or
-                ``options.use_hybrid`` is ``True`` but ``query_text`` is
+            ValueError: When ``option.use_sparse`` or
+                ``option.use_hybrid`` is ``True`` but ``query_text`` is
                 ``None``.
         """
-        candidate_k = options.effective_candidate_k()
+        candidate_k = option.effective_candidate_k()
 
-        if options.use_hybrid:
+        if option.use_hybrid:
             if query_text is None:
                 raise ValueError(
                     "query_text is required when use_hybrid=True"
@@ -96,7 +96,7 @@ class RetrievalPipeline:
             results = self.__search_hybrid(
                 kb_id, query_embedding, query_text, candidate_k
             )
-        elif options.use_sparse:
+        elif option.use_sparse:
             if query_text is None:
                 raise ValueError(
                     "query_text is required when use_sparse=True"
@@ -107,12 +107,12 @@ class RetrievalPipeline:
                 kb_id, query_embedding, top_k=candidate_k
             )
 
-        if options.metadata_filter:
+        if option.metadata_filter:
             results = _apply_metadata_filter(
-                results, options.metadata_filter
+                results, option.metadata_filter
             )
 
-        return self.reranker.rerank(query_text, results, options.top_k)
+        return self.reranker.rerank(query_text, results, option.top_k)
 
     # -- private helpers ----------------------------------------------------
 

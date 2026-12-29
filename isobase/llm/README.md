@@ -180,7 +180,7 @@ resp = anthropic.ask("Based on that tool call, answer me.", stream=False)
 ## Module Structure
 
 - `entities.py` — `LLMMessage`, `LLMMessageHistory`, `MessageContentBlock`, `LLMResponse`, `TokenUsage`, and `ToolCall` dataclasses; the standardized provider-neutral data types used for inputs and returns.
-- `providers/base.py` — `BaseLLMClient` abstract interface (`ask`, `generate`, `generate_stream`, `from_neutral_message`, `to_neutral_message`, `from_neutral_history`) plus `build_user_message_content` for multimodal messages.
+- `providers/base.py` — `BaseLLMClient` abstract interface (`ask`, `generate`, `generate_stream`, `from_neutral_message`, `to_neutral_message`, `from_neutral_history`) plus the `BaseLLMClient.build_user_message_content` classmethod for multimodal messages.
 - `providers/openai_chat.py` — `OpenAIChat`, the OpenAI Chat Completion compatible client.
 - `providers/anthropic_messages.py` — `AnthropicMessages`, the Anthropic Messages compatible client (named after the Messages API, mirroring how `OpenAIChat` is named after the Chat Completion API).
 - `tools/base.py` — `FunctionTool`, `ToolSet`; the neutral tool representation and execution engine.
@@ -197,7 +197,7 @@ Manual live API smoke tests (not run by pytest) live in `test/llm/live/` — cop
 - `BaseLLMClient` abstract interface and standardized `LLMResponse` / `TokenUsage`.
 - `OpenAIChat` provider: non-streaming, streaming, multi-turn tool calling, multimodal image input, history preservation on error.
 - `AnthropicMessages` provider: non-streaming, streaming, multi-turn tool calling, multimodal image input, extended thinking, top-level `system`, mandatory `max_tokens`, and resilience to compatible gateways that send `message_start.content: null`.
-- Neutral `FunctionTool` with bidirectional OpenAI/Anthropic schema conversion and a shared execution core (`ToolSet.execute_tool_calls` / `execute_tool_calls_anthropic`).
+- Neutral `FunctionTool` whose schema providers translate into their own vendor wire formats, plus a shared execution core (`ToolSet.execute_tool_calls`).
 - Knowledge-base search tool integration via `isobase.llm.tools.knowledge.create_knowledge_search_tool`.
 - `SearchTool` with dual-architecture internet search (native provider search + custom fallback via `TavilySearchProvider` / `BraveSearchProvider`).
 - Neutral message history (`LLMMessage` / `LLMMessageHistory` / `MessageContentBlock`) with provider-native bidirectional conversion (`from_neutral_message` / `to_neutral_message` / `from_neutral_history`), JSON serialisation, and cross-provider conversation transfer.

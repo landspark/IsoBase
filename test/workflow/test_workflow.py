@@ -12,8 +12,10 @@ from os import path
 import pytest
 
 from isobase import LOGGER, file_system as fs
+from isobase.database import SqlDbService, sql_db
 from isobase.workflow import ExecutionEntity, WorkFlow, WorkUnit, GeneralWorkUnit
 from isobase.workflow import StatusCode
+from isobase.workflow.models import WorkflowExecutionRecord
 
 from .pseudo_api import UNIT_API_MAPPER
 
@@ -96,7 +98,7 @@ def test_general_from_json_filepath(caplog):
 def test_general_read_architecture(caplog):
     """Test reading the schema of the configuration json/unit_dict."""
     json_filepath = path.join(DATA_DIR, "general_pseudo_loop.json")
-    general = GeneralWorkUnit.from_json_filepath(json_filepath=json_filepath, working_directory=WORK_DIR, overwrite_database=True, debug=True)
+    general = GeneralWorkUnit.from_json_filepath(json_filepath=json_filepath, working_directory=WORK_DIR, debug=True)
     assert "general/loop/print" in general.architecture
     assert "general/checkpoint_producer" in general.architecture
     fs.remove_directory(WORK_DIR)
@@ -129,7 +131,7 @@ def test_general_dump_load_and_change_varname(caplog):
     """Test dumping pickle when facing error, and then loading pickle to continue computing.
     Varname are modified during reloading, so the old varname should be replaced by the new varname."""
     json_filepath_error = path.join(DATA_DIR, "general_pseudo_loop.json")
-    general = GeneralWorkUnit.from_json_filepath(json_filepath=json_filepath_error, working_directory=WORK_DIR, save_snapshot=True, overwrite_database=True)
+    general = GeneralWorkUnit.from_json_filepath(json_filepath=json_filepath_error, working_directory=WORK_DIR, save_snapshot=True)
     general.execute()
 
     loop_body = general.locate_by_identifier(identifier="workflow@4:loop_1")
@@ -181,10 +183,28 @@ def test_general_execute_full_workflow(caplog):
         "fruit_3": "apple",
     }
     general = GeneralWorkUnit.from_json_filepath(
-        json_filepath=json_filepath, working_directory=WORK_DIR, 
-        overwrite_database=True, data_mapper_for_init=data_mapper_for_init,
+        json_filepath=json_filepath, working_directory=WORK_DIR,
+        data_mapper_for_init=data_mapper_for_init,
         debug=True)
     fs.remove_directory(WORK_DIR)
     assert general.status == StatusCode.READY_TO_START
     assert general.sub_workflow.outer_data_mappers[-1].get("fruit_1", None) == "apple"
     return
+
+def test_general_with_sql_service_via_json_filepath(tmp_path):
+    """from_json_filepath should accept and forward sql_service."""
+    json_filepath = path.join(DATA_DIR, "general_pseudo_loop.json")
+    db_path = tmp_path / "workflow.db"
+    sql_service = SqlDbService.sqlite(str(db_path), overwrite=True)
+    try:
+        general = GeneralWorkUnit.from_json_filepath(
+            json_filepath=json_filepath,
+            working_directory=str(tmp_path / "work"),
+            sql_service=sql_service,
+            debug=True,
+        )
+        assert general.status == StatusCode.READY_TO_START
+        assert db_path.exists()
+    finally:
+        WorkflowExecutionRecord.use_sql_service(sql_db)
+        sql_service.close()

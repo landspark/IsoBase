@@ -21,11 +21,11 @@ This shared database layer provides general-purpose storage for any applications
 
 The module currently provides production-ready support for both non-relational and relational paradigms:
 
-**1. MongoDB (`mongodb.py`)**
+**1. MongoDB (`mongo.py`)**
 
 - `MongoDbService`: a framework-neutral holder for a PyMongo client, database, time zone, and transaction settings.
 - `MongoDbModel`: a base class for MongoDB-backed models with common CRUD and query operations.
-- MongoDB is fully supported for general-purpose application storage, document models, and execution records. However, note that it is **not** intended for embeddings or vector similarity search.
+- MongoDB is fully supported for general-purpose application storage, document models, execution records, and knowledge-base persistence.
 
 **2. SQL Relational Databases (`sql.py`)**
 
@@ -41,9 +41,9 @@ The module currently provides production-ready support for both non-relational a
 
 ```python
 from zoneinfo import ZoneInfo
-from isobase.database import MongoDbModel, configure_mongodb
+from isobase.database import MongoDbModel, configure_mongo_db
 
-configure_mongodb(
+configure_mongo_db(
     uri="mongodb://localhost:27017",
     database_name="isobase",
     time_zone=ZoneInfo("UTC"),
@@ -86,6 +86,15 @@ user.insert()
 loaded = User.find_by_id(user.id)
 ```
 
+For a local SQLite file, `SqlDbService.sqlite(filepath, overwrite=False)` is a convenience constructor that returns a configured service and, when `overwrite=True`, removes any existing database file first:
+
+```python
+from isobase.database import SqlDbService
+
+service = SqlDbService.sqlite("app.db", overwrite=True)
+service.create_all(Base)
+```
+
 ## Custom Service Instances
 
 Applications that manage their own client/engine can inject it directly, or assign a dedicated service to a specific model class (e.g. for multi-tenant or multi-database setups):
@@ -105,7 +114,7 @@ _(The same `use_sql_service(service)` approach works for `SqlDbModelMixin` and `
 
 ## Model Operations & Querying
 
-Both database backends share similar naming conventions (`insert`, `update`, `delete`, `find_one`, `find_many`, `count`, `execute_atomic`), but their querying paradigms natively match their respective technologies.
+Both database backends share similar naming conventions (`insert`, `update`, `delete`, `find_one`, `find_many`, `count`, `execute_transaction`), but their querying paradigms natively match their respective technologies.
 
 **For MongoDB**, queries use MongoDB filter dictionaries:
 
@@ -115,9 +124,15 @@ items = KnowledgeDocument.find_many({"title": "Example"})
 count = KnowledgeDocument.count({"view_count": {"$gt": 10}})
 
 # MongoDB-specific operations
-KnowledgeDocument.update_attributes({"title": "Updated"})
-KnowledgeDocument.inc_attributes({"view_count": 1})
+document.update_attributes({"title": "Updated"})
+document.inc_attributes({"view_count": 1})
 ```
+
+MongoDB model behavior:
+
+- `insert()` fills `created_time` / `updated_time` only when they are unset, preserving timestamps passed at construction; custom `_id` values are preserved and `document.id` reflects the inserted `_id`.
+- `from_dict()` parses ISO-8601 strings only for fields declared in `MongoDbModel.datetime_fields` (default `("created_time", "updated_time")`); subclasses can extend the tuple to declare additional datetime fields.
+- `update_attributes()` writes empty values as-is by default. Pass `skip_none_or_empty=True` to skip empty values, or `empty_as_none=True` to normalize them to `None` (mutually exclusive). The helpers `is_none_or_empty()` and `none_if_empty()` are available from `isobase.utils`.
 
 **For SQL Databases**, queries support standard simple kwargs alongside powerful SQLAlchemy expressions:
 
@@ -160,7 +175,7 @@ KnowledgeDocument.drop_collection()
 
 ## Transaction Support
 
-Both backends support atomic transactions via the `execute_atomic` callback wrapper.
+Both backends support atomic transactions via the `execute_transaction` callback wrapper.
 
 ```python
 def create_records(session):
@@ -170,20 +185,8 @@ def create_records(session):
 
 # Executes within a managed SQL transaction or MongoDB transaction.
 # Automatically commits on success and rolls back on unhandled exceptions.
-created = User.execute_atomic(create_records)
-````
-
-## Intended Direction
-
-The database module is intended to be the unified persistence boundary for IsoBase applications. Future interfaces may cover:
-
-- backend-neutral repository or collection interfaces;
-- relational backends such as SQLite and PostgreSQL for structured application data;
-- non-relational backends such as MongoDB for unstructured application state and document records;
-- vector-capable backends (dedicated vector databases or PostgreSQL with `pgvector`) specifically serving LLM embeddings and retrieval indexes;
-- document and chunk storage, with cross-backend metadata filtering.
-
-Until those abstractions are introduced, code should depend only on the concrete backend service it needs and avoid adding Flask-style global context dependencies.
+created = User.execute_transaction(create_records)
+```
 
 ## Notes for Contributors
 
