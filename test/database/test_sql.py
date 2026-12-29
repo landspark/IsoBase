@@ -8,9 +8,9 @@
 """
 
 # Here put the import lib.
-import pytest
 from datetime import datetime, timezone
 
+import pytest
 from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.orm import DeclarativeBase
 

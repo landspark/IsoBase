@@ -12,8 +12,10 @@ from os import path
 import pytest
 
 from isobase import LOGGER, file_system as fs
+from isobase.database import SqlDbService, sql_db
 from isobase.workflow import ExecutionEntity, WorkFlow, WorkUnit, GeneralWorkUnit
 from isobase.workflow import StatusCode
+from isobase.workflow.models import WorkflowExecutionRecord
 
 from .pseudo_api import UNIT_API_MAPPER
 
@@ -191,9 +193,6 @@ def test_general_execute_full_workflow(caplog):
 
 def test_general_with_sql_service_via_json_filepath(tmp_path):
     """from_json_filepath should accept and forward sql_service."""
-    from isobase.database import SqlDbService, sql_db
-    from isobase.workflow.models import WorkflowExecutionRecord
-
     json_filepath = path.join(DATA_DIR, "general_pseudo_loop.json")
     db_path = tmp_path / "workflow.db"
     sql_service = SqlDbService.sqlite(str(db_path), overwrite=True)
