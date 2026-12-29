@@ -3,7 +3,7 @@
 """
 This file defines the parent class for MongoDB-backed models.
 
-@File   : mongodb.py
+@File   : mongo.py
 @Created: 2025/04/09 16:17
 @Author : SwordJack
 @Contact: https://github.com/SwordJack/
@@ -116,7 +116,7 @@ class MongoDbService(object):
             RuntimeError: If the service has not been configured.
         """
         if self._client is None:
-            raise RuntimeError("MongoDbService is not configured. Call configure_mongodb() first.")
+            raise RuntimeError("MongoDbService is not configured. Call configure_mongo_db() first.")
         return self._client
 
     @property

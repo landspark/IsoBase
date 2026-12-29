@@ -21,7 +21,7 @@ This shared database layer provides general-purpose storage for any applications
 
 The module currently provides production-ready support for both non-relational and relational paradigms:
 
-**1. MongoDB (`mongodb.py`)**
+**1. MongoDB (`mongo.py`)**
 
 - `MongoDbService`: a framework-neutral holder for a PyMongo client, database, time zone, and transaction settings.
 - `MongoDbModel`: a base class for MongoDB-backed models with common CRUD and query operations.
@@ -41,9 +41,9 @@ The module currently provides production-ready support for both non-relational a
 
 ```python
 from zoneinfo import ZoneInfo
-from isobase.database import MongoDbModel, configure_mongodb
+from isobase.database import MongoDbModel, configure_mongo_db
 
-configure_mongodb(
+configure_mongo_db(
     uri="mongodb://localhost:27017",
     database_name="isobase",
     time_zone=ZoneInfo("UTC"),
@@ -105,7 +105,7 @@ _(The same `use_sql_service(service)` approach works for `SqlDbModelMixin` and `
 
 ## Model Operations & Querying
 
-Both database backends share similar naming conventions (`insert`, `update`, `delete`, `find_one`, `find_many`, `count`, `execute_atomic`), but their querying paradigms natively match their respective technologies.
+Both database backends share similar naming conventions (`insert`, `update`, `delete`, `find_one`, `find_many`, `count`, `execute_transaction`), but their querying paradigms natively match their respective technologies.
 
 **For MongoDB**, queries use MongoDB filter dictionaries:
 
@@ -160,7 +160,7 @@ KnowledgeDocument.drop_collection()
 
 ## Transaction Support
 
-Both backends support atomic transactions via the `execute_atomic` callback wrapper.
+Both backends support atomic transactions via the `execute_transaction` callback wrapper.
 
 ```python
 def create_records(session):
@@ -170,7 +170,7 @@ def create_records(session):
 
 # Executes within a managed SQL transaction or MongoDB transaction.
 # Automatically commits on success and rolls back on unhandled exceptions.
-created = User.execute_atomic(create_records)
+created = User.execute_transaction(create_records)
 ````
 
 ## Intended Direction
