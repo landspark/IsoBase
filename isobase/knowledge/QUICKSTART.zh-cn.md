@@ -85,7 +85,7 @@ from isobase.knowledge.entities import RetrievalOption
 
 results = service.retrieve(
     "什么是 RAG？", kb.id,
-    options=RetrievalOption(top_k=5, use_sparse=True),
+    option=RetrievalOption(top_k=5, use_sparse=True),
 )
 ```
 
@@ -94,7 +94,7 @@ results = service.retrieve(
 ```python
 results = service.retrieve(
     "什么是 RAG？", kb.id,
-    options=RetrievalOption(top_k=5, use_hybrid=True),
+    option=RetrievalOption(top_k=5, use_hybrid=True),
 )
 ```
 
@@ -103,7 +103,7 @@ results = service.retrieve(
 ```python
 results = service.retrieve(
     "函数", kb.id,
-    options=RetrievalOption(
+    option=RetrievalOption(
         top_k=5,
         metadata_filter={"heading_path": ["安装说明"]},
     ),

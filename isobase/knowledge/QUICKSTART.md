@@ -86,7 +86,7 @@ from isobase.knowledge.entities import RetrievalOption
 
 results = service.retrieve(
     "What is RAG?", kb.id,
-    options=RetrievalOption(top_k=5, use_sparse=True),
+    option=RetrievalOption(top_k=5, use_sparse=True),
 )
 ```
 
@@ -95,7 +95,7 @@ results = service.retrieve(
 ```python
 results = service.retrieve(
     "What is RAG?", kb.id,
-    options=RetrievalOption(top_k=5, use_hybrid=True),
+    option=RetrievalOption(top_k=5, use_hybrid=True),
 )
 ```
 
@@ -104,7 +104,7 @@ results = service.retrieve(
 ```python
 results = service.retrieve(
     "function", kb.id,
-    options=RetrievalOption(
+    option=RetrievalOption(
         top_k=5,
         metadata_filter={"heading_path": ["Installation"]},
     ),
