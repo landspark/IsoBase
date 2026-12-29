@@ -21,7 +21,7 @@ from pymongo.collection import Collection
 from pymongo.database import Database
 from pymongo.errors import OperationFailure
 
-from isobase.utils import is_none_or_empty
+from isobase.utils import is_none_or_empty, none_if_empty
 
 
 T = TypeVar("T", bound="MongoDbModel")
@@ -561,10 +561,15 @@ class MongoDbModel(ABC):
         update_timestamp: bool = True,
         timestamp_field: str = "updated_time",
         skip_none_or_empty: bool = False,
+        empty_as_none: bool = False,
         add_nonexistent_attrs: bool = False,
         session: Any = None,
     ) -> Tuple[List[str], List[str], List[str], str]:
         """Updates selected fields of this instance and syncs with MongoDB.
+
+        Empty values are written as-is by default. Set ``skip_none_or_empty``
+        to skip them, or ``empty_as_none`` to normalize them to ``None`` before
+        updating.
 
         Args:
             mapper (Dict[str, Any]): Dictionary of field names and new values.
@@ -572,12 +577,19 @@ class MongoDbModel(ABC):
             update_timestamp (bool, optional): Whether to update a timestamp field.
             timestamp_field (str, optional): Name of the timestamp field.
             skip_none_or_empty (bool, optional): Whether None or empty values should be skipped.
+            empty_as_none (bool, optional): Whether None or empty values should be normalized to None before updating. Cannot be combined with ``skip_none_or_empty``.
             add_nonexistent_attrs (bool, optional): Whether nonexistent attributes can be declared.
             session (ClientSession, optional): A MongoDB session for transactions.
 
         Returns:
             Tuple[List[str], List[str], List[str], str]: Updated, blocked, nonexistent fields, and summary.
+
+        Raises:
+            ValueError: If both ``skip_none_or_empty`` and ``empty_as_none`` are True.
         """
+        if skip_none_or_empty and empty_as_none:
+            raise ValueError("skip_none_or_empty and empty_as_none cannot both be True.")
+
         editable_attrs = editable_attrs or []
         updated_attrs = []
         blocked_attrs = []
@@ -587,6 +599,8 @@ class MongoDbModel(ABC):
         for field_name, field_value in mapper.items():
             if skip_none_or_empty and is_none_or_empty(field_value):
                 continue
+            if empty_as_none:
+                field_value = none_if_empty(field_value)
             has_attr = hasattr(self, field_name)
             if has_attr or add_nonexistent_attrs:
                 if field_name in editable_attrs or not editable_attrs:
@@ -758,6 +772,7 @@ class MongoDbModel(ABC):
         source_obj: MongoDbModel,
         synchronize_attributes: Optional[List[str]] = None,
         skip_none_or_empty: bool = False,
+        empty_as_none: bool = False,
     ) -> int:
         """Synchronizes specific attributes from another model to current model.
 
@@ -765,6 +780,7 @@ class MongoDbModel(ABC):
             source_obj (MongoDbModel): The object to synchronize from.
             synchronize_attributes (List[str], optional): The attributes to synchronize.
             skip_none_or_empty (bool, optional): Whether None or empty values should be skipped.
+            empty_as_none (bool, optional): Whether None or empty values should be normalized to None before updating.
 
         Returns:
             int: The number of documents modified.
@@ -777,6 +793,7 @@ class MongoDbModel(ABC):
         updated_fields, _, _, _ = self.update_attributes(
             mapper=attr_mapper,
             skip_none_or_empty=skip_none_or_empty,
+            empty_as_none=empty_as_none,
         )
         if updated_fields:
             modified_count += 1

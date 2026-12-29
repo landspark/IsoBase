@@ -154,3 +154,56 @@ def test_update_attributes_skip_none_or_empty_keeps_falsy_values(fake_collection
     assert doc.items == [1]
     assert doc.note == "keep"
     assert fake_collection.updates[-1]["$set"] == {"value": 0, "flag": False}
+
+
+def test_update_attributes_allows_empty_values_by_default(fake_collection):
+    """Empty values are written as-is when no empty-handling option is set."""
+    doc = _TestDoc(_id="doc-1", text="old", items=[1])
+    updated, _, _, _ = doc.update_attributes(
+        {"text": "", "items": []},
+        update_timestamp=False,
+    )
+
+    assert updated == ["text", "items"]
+    assert doc.text == ""
+    assert doc.items == []
+    assert fake_collection.updates[-1]["$set"] == {"text": "", "items": []}
+
+
+def test_update_attributes_normalizes_empty_to_none(fake_collection):
+    """empty_as_none normalizes empty values to None while keeping falsy values."""
+    doc = _TestDoc(
+        _id="doc-1",
+        value=100,
+        flag=True,
+        text="old",
+        items=[1],
+    )
+    updated, _, _, _ = doc.update_attributes(
+        {"text": "", "items": [], "value": 0, "flag": False},
+        empty_as_none=True,
+        update_timestamp=False,
+    )
+
+    assert updated == ["text", "items", "value", "flag"]
+    assert doc.text is None
+    assert doc.items is None
+    assert doc.value == 0
+    assert doc.flag is False
+    assert fake_collection.updates[-1]["$set"] == {
+        "text": None,
+        "items": None,
+        "value": 0,
+        "flag": False,
+    }
+
+
+def test_update_attributes_rejects_conflicting_empty_options(fake_collection):
+    """skip_none_or_empty and empty_as_none cannot be combined."""
+    doc = _TestDoc(_id="doc-1", text="old")
+    with pytest.raises(ValueError):
+        doc.update_attributes(
+            {"text": ""},
+            skip_none_or_empty=True,
+            empty_as_none=True,
+        )
