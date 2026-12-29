@@ -1667,7 +1667,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
 
     Attributes:
         iterable_data (Iterable): The data over which the WorkUnit encapsulates cluster batch jobs.
-        max_simultaeneous_jobs (int): The maximum number of simultaneous tasks submitted to the cluster.
+        max_simultaneous_jobs (int): The maximum number of simultaneous tasks submitted to the cluster.
         Other inherited attributes...
 
     Methods:
@@ -1677,10 +1677,10 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
         execute: Executes the cluster batch, iterating over each sub-workflow.
     """
     iterable_data: Iterable
-    max_simultaeneous_jobs: int
+    max_simultaneous_jobs: int
 
     @staticmethod
-    def cluster_batch_placeholder_api(workunits: list, batch_data: Iterable, batch_datum_varname: str, max_simultaeneous_jobs: int = DEFAULT_CLUSTER_JOB_CAPABILITY, run_in_subfolders: bool = False):
+    def cluster_batch_placeholder_api(workunits: list, batch_data: Iterable, batch_datum_varname: str, max_simultaneous_jobs: int = DEFAULT_CLUSTER_JOB_CAPABILITY, run_in_subfolders: bool = False):
         """Serves as a placeholder API for initializing ClusterBatchWorkUnit. This API is not intended for actual execution but marks
         the necessary arguments for initialization.
 
@@ -1690,7 +1690,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
                                   This parameter name needs to be consistent with the value of `BATCH_ITERABLE_DATA_LABEL`.
             batch_datum_varname (str): Name of the variable representing each element iterated from ITERABLE_DATA in each workunit of the loop body. 
                                       This parameter name needs to be consistent with the value of `BATCH_BODY_DATUM_LABEL`.
-            max_simultaeneous_jobs (int, optional): Due to the resource limit of the Cluster, we have to set a maximum number of simultaneous tasks 
+            max_simultaneous_jobs (int, optional): Due to the resource limit of the Cluster, we have to set a maximum number of simultaneous tasks 
                                     submitted to the cluster (Default: the value of DEFAULT_CLUSTER_JOB_CAPABILITY).
             run_in_subfolders (bool, optional): Indicate if to run the sub-workflow in subfolder(s). Default False.
         """
@@ -1738,7 +1738,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
         unit = __class__(unit_dict=unit_dict, workflow=workflow, working_directory=working_directory, 
                         locator=locator, sql_service=sql_service, debug=debug)
         unit.actualize()
-        unit.max_simultaeneous_jobs = unit.args_dict_to_pass.get("max_simultaeneous_jobs", DEFAULT_CLUSTER_JOB_CAPABILITY)
+        unit.max_simultaneous_jobs = unit.args_dict_to_pass.get("max_simultaneous_jobs", DEFAULT_CLUSTER_JOB_CAPABILITY)
         return unit
 
     def reload(self, unit_dict: dict):

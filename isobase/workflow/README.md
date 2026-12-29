@@ -209,7 +209,7 @@ If you are running the workflow on an HPC cluster environment (like Slurm), you 
 The configuration syntax is nearly identical (`batch_data` instead of `loop_data`, and `batch_datum_varname` instead of `loop_datum_varname`). However, instead of executing the units sequentially on a single thread, the engine will:
 
 1. Submit each iteration as a separate Slurm job script to the cluster queue.
-2. Monitor the queue to respect the `max_simultaeneous_jobs` limit (default: 5).
+2. Monitor the queue to respect the `max_simultaneous_jobs` limit (default: 5).
 3. Gather and union all output files seamlessly once the batch finishes.
 
 This provides an immediate zero-code path to turn a sequential iteration into a massively parallel HPC batch job.
