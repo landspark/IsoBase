@@ -26,6 +26,22 @@ from pymongo.errors import OperationFailure
 T = TypeVar("T", bound="MongoDbModel")
 
 
+def _is_none_or_empty(value: Any) -> bool:
+    """Checks whether a value should be treated as none or empty.
+
+    Args:
+        value (Any): The value to check.
+
+    Returns:
+        bool: True for ``None``, empty strings/bytes, or empty collections.
+    """
+    if value is None:
+        return True
+    return isinstance(
+        value, (str, bytes, bytearray, list, tuple, dict, set, frozenset)
+    ) and len(value) == 0
+
+
 class MongoDbService(object):
     """A small MongoDB connection holder for IsoBase library users.
 
@@ -574,15 +590,14 @@ class MongoDbModel(ABC):
         update_data = {}
 
         for field_name, field_value in mapper.items():
-            if skip_none_or_empty and not field_name:
+            if skip_none_or_empty and _is_none_or_empty(field_value):
                 continue
             has_attr = hasattr(self, field_name)
             if has_attr or add_nonexistent_attrs:
                 if field_name in editable_attrs or not editable_attrs:
                     if add_nonexistent_attrs or (has_attr and getattr(self, field_name) != field_value):
-                        if field_value or not skip_none_or_empty:
-                            setattr(self, field_name, field_value)
-                            update_data[field_name] = field_value
+                        setattr(self, field_name, field_value)
+                        update_data[field_name] = field_value
                 else:
                     blocked_attrs.append(field_name)
             else:

@@ -110,3 +110,35 @@ def test_from_dict_only_converts_timestamp_fields(fake_collection):
     assert isinstance(doc.content, str)
     assert doc.created_time == datetime(2024, 1, 1, 10, tzinfo=timezone.utc)
     assert doc.updated_time == datetime(2024, 1, 2, 10, tzinfo=timezone.utc)
+
+
+def test_update_attributes_skip_none_or_empty_keeps_falsy_values(fake_collection):
+    """skip_none_or_empty skips None/empty containers but keeps 0 and False."""
+    doc = _TestDoc(
+        _id="doc-1",
+        value=100,
+        flag=True,
+        text="old",
+        items=[1],
+        note="keep",
+    )
+    updated, blocked, nonexistent, _ = doc.update_attributes(
+        {
+            "value": 0,
+            "flag": False,
+            "text": None,
+            "items": [],
+            "note": "",
+            "missing": None,
+        },
+        skip_none_or_empty=True,
+        update_timestamp=False,
+    )
+
+    assert updated == ["value", "flag"]
+    assert doc.value == 0
+    assert doc.flag is False
+    assert doc.text == "old"
+    assert doc.items == [1]
+    assert doc.note == "keep"
+    assert fake_collection.updates[-1]["$set"] == {"value": 0, "flag": False}
