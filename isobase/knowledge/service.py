@@ -194,7 +194,7 @@ class KnowledgeBaseService:
         query: str,
         knowledge_base_id: str,
         top_k: int = 5,
-        options: Optional[RetrievalOption] = None,
+        option: Optional[RetrievalOption] = None,
     ) -> List[RetrievalResult]:
         """Retrieves relevant chunks for a query.
 
@@ -202,7 +202,7 @@ class KnowledgeBaseService:
             query: Query text.
             knowledge_base_id: Knowledge base to search.
             top_k: Maximum number of results to return.
-            options: Fine-grained retrieval options. When None, uses
+            option: Fine-grained retrieval option. When None, uses
                 ``RetrievalOption(top_k=top_k)`` internally.
 
         Returns:
@@ -217,7 +217,7 @@ class KnowledgeBaseService:
             results = service.retrieve(
                 query="What is RAG?",
                 knowledge_base_id=kb.id,
-                options=RetrievalOption(top_k=3),
+                option=RetrievalOption(top_k=3),
             )
             for result in results:
                 print(f"Score: {result.score:.3f}", result.score_source)
@@ -226,7 +226,7 @@ class KnowledgeBaseService:
         if not query:
             raise ValueError("query cannot be empty")
 
-        if options is None:
+        if option is None:
             option = RetrievalOption(top_k=top_k)
 
         # Embed query
@@ -307,7 +307,7 @@ class KnowledgeBaseService:
         knowledge_base_id: str,
         top_k: int = 5,
         separator: str = "\n\n---\n\n",
-        options: Optional[RetrievalOption] = None,
+        option: Optional[RetrievalOption] = None,
     ) -> str:
         """Retrieves and formats results as LLM context.
 
@@ -319,6 +319,8 @@ class KnowledgeBaseService:
             knowledge_base_id: Knowledge base to search.
             top_k: Maximum number of results.
             separator: Separator between chunks in the output.
+            option: Fine-grained retrieval option. When None, uses
+                ``RetrievalOption(top_k=top_k)`` internally.
 
         Returns:
             Formatted context string with source attribution.
@@ -332,7 +334,7 @@ class KnowledgeBaseService:
             )
             prompt = f"Context:\\n{context}\\n\\nQuestion: {query}\\nAnswer:"
         """
-        results = self.retrieve(query, knowledge_base_id, top_k, options)
+        results = self.retrieve(query, knowledge_base_id, top_k, option)
 
         if not results:
             return ""
