@@ -15,6 +15,8 @@
 
 本项目中涉及操作系统、文件系统、日志打印的方法，均存放于 [`core`](/isobase/core/) 目录中，涉及此类内容的操作，请从中引用，而非重新“造轮子”。
 
+- [`skill`](/skill/) 目录存放可随仓库分发的 AI agent skill（`SKILL.md` 与 `references/`）。可通过 `ln -s /path/to/IsoBase/skill ~/.agents/skills/isobase` 挂载到 agent 的 skills 目录，供其他工作区将 IsoBase 作为依赖库使用或进行二次开发。源代码公共 API 发生变化时，请同步更新该 skill 的描述与示例。
+
 ### 代码规范
 
 - 本项目的 [isobase](/isobase/) 目录为源代码目录，代码规范参照 [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) 执行，对于每一个类、方法、函数等，都应当清晰标注其参数类型、返回值类型，并在注释中加以有效说明。

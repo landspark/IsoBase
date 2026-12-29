@@ -15,6 +15,8 @@ Author: [SwordJack](https://github.com/SwordJack)
 
 The operating system, file system, and log printing methods in this project are all stored in the [`core`](/isobase/core/) directory. For operations involving such content, please refer to it instead of "reinventing the wheel".
 
+- The [`skill`](/skill/) directory holds the distributable AI agent skill (`SKILL.md` and `references/`). It can be mounted into an agent's skills directory with `ln -s /path/to/IsoBase/skill ~/.agents/skills/isobase` and used from other workspaces as a dependency or for secondary development. Keep its API descriptions and examples in sync with code changes.
+
 ### Code Conventions
 
 - The [isobase](/isobase/) directory of this project is the source code directory. The code standards refer to the [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html). For each class, method, function, etc., its parameter type and return value type should be clearly marked, and effectively explained in the comments.

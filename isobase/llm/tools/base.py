@@ -4,11 +4,9 @@
 
 This module defines a provider-neutral representation of a callable tool.
 ``FunctionTool`` holds the tool's name, description, and a JSON-Schema
-parameters object as its single source of truth, and renders that neutral
-representation into any vendor's wire format on demand
-(``to_openai_schema`` / ``to_anthropic_schema``). The matching ``from_*``
-classmethods ingest a vendor schema back into the neutral form, so a single
-tool definition can move between providers without loss.
+parameters object as its single source of truth. Providers read these
+neutral attributes and build their own vendor wire schemas internally, so
+a single tool definition can move between providers without loss.
 
 @File   :   base.py
 @Created:   2026/06/05 00:33
@@ -188,6 +186,14 @@ class ToolSet():
     def __init__(self, tools: List[FunctionTool] = None):
         """Initializes a ToolSet instance."""
         self.tools = tools or []
+
+    def add_tool(self, tool: FunctionTool) -> None:
+        """Adds a tool to the toolset.
+
+        Args:
+            tool (FunctionTool): The tool to add.
+        """
+        self.tools.append(tool)
 
     def __execute_one(self, func_name: str, arguments_json: str, callbacks: Optional[List[BaseLLMCallback]] = None) -> Tuple[bool, Any]:
         """Executes a single named tool with the given JSON arguments.

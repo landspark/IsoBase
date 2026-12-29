@@ -8,14 +8,14 @@
 """
 
 # Here put the import lib.
-import pytest
 from datetime import datetime, timezone
-import os
 
+import pytest
 from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.orm import DeclarativeBase
 
-from isobase.database import configure_sql_db, SqlDbModelMixin, sql_db
+from isobase.core.file_system import remove_file
+from isobase.database import configure_sql_db, SqlDbModelMixin, SqlDbService, sql_db
 
 class Base(DeclarativeBase):
     pass
@@ -35,8 +35,7 @@ def sqlite_db(tmp_path):
     svc.create_all(Base)
     yield svc
     svc.close()
-    if os.path.exists(db_path):
-        os.remove(db_path)
+    remove_file(str(db_path))
 
 def test_insert_and_find(sqlite_db):
     user = UserModelForTest(name="Alice")
@@ -122,3 +121,18 @@ def test_execute_transaction(sqlite_db):
         UserModelForTest.execute_transaction(fail_tx)
 
     assert UserModelForTest.count(name="FailUser") == 0
+
+def test_sqlite_convenience_factory(tmp_path):
+    """SqlDbService.sqlite creates a local SQLite service and overwrites when requested."""
+    db_path = tmp_path / "local.db"
+
+    svc = SqlDbService.sqlite(str(db_path))
+    svc.create_all(Base)
+    svc.close()
+    assert db_path.exists()
+
+    db_path.write_bytes(b"corrupted")
+    svc = SqlDbService.sqlite(str(db_path), overwrite=True)
+    svc.create_all(Base)
+    svc.close()
+    assert db_path.read_bytes().startswith(b"SQLite format 3")

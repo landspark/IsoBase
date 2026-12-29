@@ -95,28 +95,37 @@ In each workunit,
 
 In this order, the outermost level is a workunit with an `api` of `general`, which is a workunit for process control purposes, and it is only by using it as the outermost level that we can use the full features of this module.
 
-The other `api` values we see, such as `checkpoint_producer`, `union_values`, `checkpoint_error`, etc., are specific Unit API values that are mapped to a callable object (function).
+The other `api` values we see, such as `checkpoint_producer`, `union_values`, `checkpoint_error`, etc., are specific Unit API values that are mapped to a callable object (function). The API names used in this example (`checkpoint_producer`, `union_values`, `checkpoint_error`, `print`) are pseudo APIs registered in `test/workflow/pseudo_api.py`; register your own callables in `UNIT_API_MAPPER` before constructing a workflow (the library maps only `get_item` and `get_attr` by default).
 
 The way to read and run this order is as follows.
 
 ```python
 from isobase.workflow import GeneralWorkUnit
 
-# You can optionally import and pass a configured SqlDbService from the database module.
-# from isobase.database import sql_db
-
 general = GeneralWorkUnit.from_json_filepath(
     json_filepath="path/to/order.json",
     working_directory="your/working/directory",
     save_snapshot=True,
-    overwrite_database=True
-    # sql_service=sql_db  # Pass a unified DB service if you want PostgreSQL/MySQL. Defaults to local SQLite.
 )
 return_key, return_value = general.execute()
 pickle_filepath = general.latest_pickle_filepath
 ```
 
-When you created the `general` in the code above, a local SQLite database file is created in your working directory to update and track the execution status of your workflow. If your application already uses a relational database (like PostgreSQL) via the `isobase.database` module, you can inject it directly by passing `sql_service=sql_db`.
+Execution status is persisted only when a `sql_service` is provided to `from_json_filepath`, `from_json_file_object`, `from_json_string`, or `from_dict`. For a local SQLite database, `SqlDbService.sqlite(...)` creates a file automatically (and accepts `overwrite=True` to reset an existing file):
+
+```python
+from isobase.database import SqlDbService
+
+sql_service = SqlDbService.sqlite("your/working/directory/database.db", overwrite=True)
+general = GeneralWorkUnit.from_json_filepath(
+    json_filepath="path/to/order.json",
+    working_directory="your/working/directory",
+    save_snapshot=True,
+    sql_service=sql_service,
+)
+```
+
+Any configured `SqlDbService` (SQLite, PostgreSQL, etc.) can be injected the same way.
 
 The data output throughout the execution of the `general` are able to be read from the `return_value`.
 
@@ -130,7 +139,7 @@ To commit any updates to your task, just make modifications to your order, and r
 ```python
 # If you used a custom sql_service before, remember to inject it again during reload:
 reloaded_general = GeneralWorkUnit.load_snapshot_file(filepath=pickle_filepath) # pass sql_service=sql_db if used
-reloaded_general.reload(json_filepath="path/to/updated_order.json")
+reloaded_general.reload_json_filepath(json_filepath="path/to/updated_order.json")
 reloaded_general.execute()
 ```
 
@@ -213,7 +222,7 @@ If you are running the workflow on an HPC cluster environment (like Slurm), you 
 The configuration syntax is nearly identical (`batch_data` instead of `loop_data`, and `batch_datum_varname` instead of `loop_datum_varname`). However, instead of executing the units sequentially on a single thread, the engine will:
 
 1. Submit each iteration as a separate Slurm job script to the cluster queue.
-2. Monitor the queue to respect the `max_simultaeneous_jobs` limit (default: 5).
+2. Monitor the queue to respect the `max_simultaneous_jobs` limit (default: 5).
 3. Gather and union all output files seamlessly once the batch finishes.
 
 This provides an immediate zero-code path to turn a sequential iteration into a massively parallel HPC batch job.

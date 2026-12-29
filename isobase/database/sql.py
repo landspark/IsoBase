@@ -20,6 +20,8 @@ from sqlalchemy import Engine, create_engine, delete as sa_delete, select, updat
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.exc import SQLAlchemyError
 
+from isobase.core.file_system import remove_file
+
 
 T = TypeVar("T", bound="SqlDbModelMixin")
 
@@ -50,6 +52,29 @@ class SqlDbService(object):
         if uri is not None:
             self.configure(uri=uri, engine_kwargs=engine_kwargs, time_zone=time_zone)
         return
+
+    @classmethod
+    def sqlite(
+        cls,
+        filepath: str = "database.db",
+        overwrite: bool = False,
+    ) -> "SqlDbService":
+        """Creates a service backed by a local SQLite database file.
+
+        The database file is created automatically on first connection.
+
+        Args:
+            filepath (str, optional): Path to the SQLite database file.
+                Defaults to "database.db".
+            overwrite (bool, optional): If True, remove an existing database
+                file before creating the service. Default False.
+
+        Returns:
+            SqlDbService: The configured SQLite service.
+        """
+        if overwrite:
+            remove_file(filepath)
+        return cls(uri=f"sqlite:///{filepath}")
 
     def configure(
         self,

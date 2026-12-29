@@ -868,6 +868,8 @@ def create_knowledge_search_tool(
     service: KnowledgeBaseService,
     knowledge_base_id: str,
     top_k: int = 5,
+    tool_name: str = "search_knowledge_base",
+    description: Optional[str] = None,
 ) -> FunctionTool:
     """Creates a knowledge base search tool for LLM integration.
 
@@ -875,6 +877,8 @@ def create_knowledge_search_tool(
         service: Knowledge base service instance.
         knowledge_base_id: Target knowledge base ID.
         top_k: Default number of results.
+        tool_name: Name of the tool (for LLM tool calling).
+        description: Tool description shown to the LLM.
 
     Returns:
         A FunctionTool that can be added to a ToolSet.
@@ -883,8 +887,7 @@ def create_knowledge_search_tool(
         from isobase.llm.tools.knowledge import create_knowledge_search_tool
 
         kb_tool = create_knowledge_search_tool(service, kb.id, top_k=3)
-        toolset = ToolSet()
-        toolset.add_tool(kb_tool)
+        toolset = ToolSet(tools=[kb_tool])
     """
 
     def search_knowledge_base(query: str, limit: Optional[int] = None) -> str:
@@ -894,8 +897,8 @@ def create_knowledge_search_tool(
 
     return FunctionTool(
         mapped_callable=search_knowledge_base,
-        name="search_knowledge_base",
-        description=(
+        name=tool_name,
+        description=description or (
             "Search indexed private knowledge. Use when the user asks about "
             "uploaded documents, project notes, or domain-specific information."
         ),
@@ -928,7 +931,7 @@ def create_knowledge_search_tool(
 - Unit tests for embedding client (mock API)
 - Unit tests for memory store (CRUD + search)
 - Integration test: index 3 documents → retrieve relevant chunk
-- Integration test: KnowledgeSearchTool executed via ToolSet
+- Integration test: knowledge search tool executed via ToolSet
 
 **Documentation:**
 
@@ -1255,40 +1258,15 @@ for result in results:
 
 ```python
 from isobase.llm import OpenAIChat
-from isobase.llm.tools import ToolSet
 from isobase.llm.tools.knowledge import create_knowledge_search_tool
 
 # Create knowledge search tool
 kb_tool = create_knowledge_search_tool(service, kb.id, top_k=3)
 
-# Add to toolset
-toolset = ToolSet()
-toolset.add_tool(kb_tool)
-
-# Initialize LLM client
-llm = OpenAIChat(api_key="your_openai_key")
-
-# Generate with tool access
-response = llm.generate(
-    messages=[
-        {"role": "user", "content": "What is RAG and how does it work?"}
-    ],
-    tools=toolset.to_openai_schema(),
-)
-
-# If LLM calls the tool
-if response.tool_calls:
-    tool_results, _ = toolset.execute_tool_calls(response.tool_calls)
-
-    # Send tool results back to LLM
-    messages = [
-        {"role": "user", "content": "What is RAG and how does it work?"},
-        {"role": "assistant", "tool_calls": response.tool_calls},
-        {"role": "tool", "content": str(tool_results[0])}
-    ]
-
-    final_response = llm.generate(messages=messages)
-    print(final_response.content)
+# Initialize LLM client with the tool; ask() runs the tool-calling loop
+llm = OpenAIChat(api_key="your_openai_key", tools=[kb_tool])
+response = llm.ask("What is RAG and how does it work?")
+print(response.content)
 ```
 
 ### 7.3 Manual Context Injection (No Tools)
@@ -1621,7 +1599,7 @@ def test_e2e_index_and_retrieve():
 - [x] OpenAI-compatible embedding client works with Qwen v4
 - [x] Memory store passes CRUD and search tests
 - [x] End-to-end test: index 3 docs → retrieve correct chunk
-- [x] KnowledgeSearchTool integrates with existing ToolSet
+- [x] Knowledge search tool integrates with existing ToolSet
 - [x] Lifecycle APIs: get/list/delete for documents and knowledge bases
 - [x] `embed_batch_size` in constructor for provider-aware batch control
 - [x] README with runnable examples

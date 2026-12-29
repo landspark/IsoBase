@@ -15,7 +15,7 @@ TODO (Zhong): Continue computing. (Completed 2024-03-20 01:15 UTC-5)
 TODO (Zhong): How to indicate error from inner units. (Completed 2024-03-13 19:00 UTC-5)
 TODO (Zhong): Cluster Batch.
 TODO (Zhong): Data Output to excel (enzy_htp.core.file_system.write_data_to_excel, Completed 2024-05-12 19:50 UTC-5). 
-TODO (Zhong): How to lower the memeory cost due to inherited_data_mapper? (Use outer_data_mappers instead, Completed 2024-09-10 18:18).
+TODO (Zhong): How to lower the memory cost due to inherited_data_mapper? (Use outer_data_mappers instead, Completed 2024-09-10 18:18).
 TODO (Zhong): How to optimize the return value of workflow.execute().
 
 @File    :   workflow.py
@@ -47,13 +47,12 @@ from .config import (
     Placeholder,
 )
 
-from isobase.database.sql import SqlDbService, sql_db
+from isobase.database.sql import SqlDbService
 
 from .models import WorkflowExecutionRecord, Base as WorkflowBase
 
-BASE_DIRECTORY = getcwd()   # Base working directory. 
+BASE_DIRECTORY = getcwd()   # Base working directory.
                             # (Not the current directory where this file is located, but the directory where the program is triggered.)
-DEFAULT_SQLITE_FILENAME = "database.db" # Default database filename.
 
 # In the Json file used to define the workflow, 
 # keys in the mapper are defined by the developer,
@@ -381,9 +380,9 @@ class WorkFlow(ExecutionEntity):
         control_workunit (ControlWorkUnit): The outer ControlWorkUnit instance hosting the current workflow.
         workunits (List[WorkFlow]): A list of WorkUnit instance carried by this workflow.
         intermediate_data_mapper (dict): Runtime intermediate data for the current layer of workflow.
-        inherited_data_mapper (dict): Data inherited from parent workflow.
+        outer_data_mappers (List[dict]): Data mappers from outer workflows.
         nested_control_unit_return_keys (list): The return keys of nested ControlWorkUnit instances (e.g. loop)
-                                                Keys stored in it will not be inherited to prevent the `inherited_data_mapper` from being toooo large.
+                                                Keys stored in it will not be inherited to prevent `outer_data_mappers` from growing too large.
         locator (List[int]): A list of the hierarchical indexes to locate the current workflow.
                                   If the current workflow is at the outermost level, this value is an empty list.
         execution_status (int): A flag indicating the execution status of the WorkFlow instance. Using value from `class ExecutionStatus`.
@@ -405,7 +404,7 @@ class WorkFlow(ExecutionEntity):
                 debug: bool = False, 
                 locator: List[int] = list(), 
                 intermediate_data_mapper: Dict[str, Any] = dict(), 
-                data_mapper_to_inherite: Dict[str, Any] = dict(),
+                data_mapper_to_inherit: Dict[str, Any] = dict(),
                 outer_data_mappers: List[dict] = list(),
                 control_workunit: ControlWorkUnit = None,
                 sql_service: SqlDbService | None = None,
@@ -418,7 +417,7 @@ class WorkFlow(ExecutionEntity):
             locator (List[int]): A list of the hierarchical indexes to locate the current workflow.
                                 If the current workflow is at the outermost level, this value is an empty list.
             intermediate_data_mapper (Dict[str, Any], optional): The initial value of intermediate_data_mapper.
-            data_mapper_to_inherite (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
+            data_mapper_to_inherit (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
             outer_data_mappers (List[dict], optional): List of data mappers from outer layer workflows.
             control_workunit (ControlWorkUnit): The outer ControlWorkUnit instance hosting the current workflow.
             sql_service (SqlDbService, optional): The database service to use for execution tracking.
@@ -428,7 +427,7 @@ class WorkFlow(ExecutionEntity):
         # Assigned values.
         self.intermediate_data_mapper = intermediate_data_mapper
 
-        self.outer_data_mappers = [data_mapper_to_inherite] + outer_data_mappers.copy()
+        self.outer_data_mappers = [data_mapper_to_inherit] + outer_data_mappers.copy()
         LOGGER.debug(f"outer_data_mappers: {self.outer_data_mappers}")
 
         self.control_workunit = control_workunit
@@ -445,7 +444,7 @@ class WorkFlow(ExecutionEntity):
     def from_list(cls, unit_dict_list: List[dict], working_directory: str = BASE_DIRECTORY, 
                 debug: bool = False, locator: List[int] = list(),
                 intermediate_data_mapper: Dict[str, Any] = dict(), 
-                data_mapper_to_inherite: Dict[str, Any] = dict(),
+                data_mapper_to_inherit: Dict[str, Any] = dict(),
                 outer_data_mappers: List[dict] = list(),
                 control_workunit: ControlWorkUnit = None, 
                 sql_service: SqlDbService | None = None,
@@ -459,7 +458,7 @@ class WorkFlow(ExecutionEntity):
             locator (List[int]): A list of the hierarchical indexes to locate the current workflow.
                                 If the current workflow is at the outermost level, locator is an empty list.
             intermediate_data_mapper (Dict[str, Any], optional): The initial value of intermediate_data_mapper.
-            data_mapper_to_inherite (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
+            data_mapper_to_inherit (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
             outer_data_mappers (List[dict], optional): List of data mappers from outer layer workflows.
             control_workunit (ControlWorkUnit): The outer ControlWorkUnit instance hosting the current workflow.
             sql_service (SqlDbService, optional): The database service to use for execution tracking.
@@ -470,7 +469,7 @@ class WorkFlow(ExecutionEntity):
         flow = __class__(working_directory=working_directory, 
                 debug=debug, locator=locator, 
                 intermediate_data_mapper=intermediate_data_mapper, 
-                data_mapper_to_inherite=data_mapper_to_inherite, 
+                data_mapper_to_inherit=data_mapper_to_inherit, 
                 outer_data_mappers=outer_data_mappers, 
                 control_workunit=control_workunit, 
                 sql_service=sql_service)
@@ -946,8 +945,8 @@ class WorkUnit(ExecutionEntity):
         super().deprecate_and_delete()
 
     def update_args_value_from_data_mapper(self, commit_update: bool = True) -> list:
-        """Update the `args_dict_to_pass` by mapping data from `workflow.intermediate_data_mapper` or `workflow.inherited_data_mapper`.
-        If a value is mapped in both `inherited_data_mapper` and `intermediate_data_mapper`,
+        """Update the `args_dict_to_pass` by mapping data from `workflow.intermediate_data_mapper` or `workflow.outer_data_mappers`.
+        If a value is mapped in both `outer_data_mappers` and `intermediate_data_mapper`,
         then the latter one will overwrite the former one.
 
         Args:
@@ -1042,7 +1041,7 @@ class WorkUnit(ExecutionEntity):
             return isinstance(arg_value, annotation)
 
     def __load_data_mapper_value(self, param_name: str, arg_value: str) -> Tuple[bool, Any]:
-        """Load data from `intermediate_data_mapper` or `inherited_data_mapper`.
+        """Load data from `intermediate_data_mapper` or `outer_data_mappers`.
         
         Returns:
             A tuple containing a boolean value of "whether to skip type inspection" and loaded `arg_value`.
@@ -1128,7 +1127,7 @@ class WorkUnit(ExecutionEntity):
                     pass
                 continue
 
-            # Load data from `intermediate_data_mapper` or `inherited_data_mapper`.
+            # Load data from `intermediate_data_mapper` or `outer_data_mappers`.
             LOGGER.debug(f"{self.api_key}, param_name: {param.name}, arg_value: {arg_value}")
             skip_type_inspection = False
             if VarFormatter.is_variable_formatted(arg_value):   # Check if the arg_value is a formatted as a value name.
@@ -1364,7 +1363,7 @@ class IterativeWorkUnit(ControlWorkUnit):
         flow_locator.append(self.encode_layer_index())
         placeholder_sub_workflow = WorkFlow.from_list(unit_dict_list=self.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL),
             debug=self.debug, intermediate_data_mapper=data_mapper_for_initialize_as_intermediate,
-            data_mapper_to_inherite=self.workflow.intermediate_data_mapper, 
+            data_mapper_to_inherit=self.workflow.intermediate_data_mapper, 
             outer_data_mappers=self.workflow.outer_data_mappers, 
             locator=flow_locator, control_workunit=self)
         self.status = placeholder_sub_workflow.status
@@ -1617,7 +1616,7 @@ class LoopWorkUnit(IterativeWorkUnit):
                     unit_dict_list=self.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL), 
                     working_directory=self.working_directory, debug=self.debug, locator=flow_locator,
                     intermediate_data_mapper=data_mapper_for_initialization,
-                    data_mapper_to_inherite=self.workflow.intermediate_data_mapper,
+                    data_mapper_to_inherit=self.workflow.intermediate_data_mapper,
                     outer_data_mappers=self.workflow.outer_data_mappers,
                     control_workunit=self, sql_service=self.sql_service)
                 self.sub_workflows.append(workflow)
@@ -1667,7 +1666,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
 
     Attributes:
         iterable_data (Iterable): The data over which the WorkUnit encapsulates cluster batch jobs.
-        max_simultaeneous_jobs (int): The maximum number of simultaneous tasks submitted to the cluster.
+        max_simultaneous_jobs (int): The maximum number of simultaneous tasks submitted to the cluster.
         Other inherited attributes...
 
     Methods:
@@ -1677,10 +1676,10 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
         execute: Executes the cluster batch, iterating over each sub-workflow.
     """
     iterable_data: Iterable
-    max_simultaeneous_jobs: int
+    max_simultaneous_jobs: int
 
     @staticmethod
-    def cluster_batch_placeholder_api(workunits: list, batch_data: Iterable, batch_datum_varname: str, max_simultaeneous_jobs: int = DEFAULT_CLUSTER_JOB_CAPABILITY, run_in_subfolders: bool = False):
+    def cluster_batch_placeholder_api(workunits: list, batch_data: Iterable, batch_datum_varname: str, max_simultaneous_jobs: int = DEFAULT_CLUSTER_JOB_CAPABILITY, run_in_subfolders: bool = False):
         """Serves as a placeholder API for initializing ClusterBatchWorkUnit. This API is not intended for actual execution but marks
         the necessary arguments for initialization.
 
@@ -1690,7 +1689,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
                                   This parameter name needs to be consistent with the value of `BATCH_ITERABLE_DATA_LABEL`.
             batch_datum_varname (str): Name of the variable representing each element iterated from ITERABLE_DATA in each workunit of the loop body. 
                                       This parameter name needs to be consistent with the value of `BATCH_BODY_DATUM_LABEL`.
-            max_simultaeneous_jobs (int, optional): Due to the resource limit of the Cluster, we have to set a maximum number of simultaneous tasks 
+            max_simultaneous_jobs (int, optional): Due to the resource limit of the Cluster, we have to set a maximum number of simultaneous tasks 
                                     submitted to the cluster (Default: the value of DEFAULT_CLUSTER_JOB_CAPABILITY).
             run_in_subfolders (bool, optional): Indicate if to run the sub-workflow in subfolder(s). Default False.
         """
@@ -1738,7 +1737,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
         unit = __class__(unit_dict=unit_dict, workflow=workflow, working_directory=working_directory, 
                         locator=locator, sql_service=sql_service, debug=debug)
         unit.actualize()
-        unit.max_simultaeneous_jobs = unit.args_dict_to_pass.get("max_simultaeneous_jobs", DEFAULT_CLUSTER_JOB_CAPABILITY)
+        unit.max_simultaneous_jobs = unit.args_dict_to_pass.get("max_simultaneous_jobs", DEFAULT_CLUSTER_JOB_CAPABILITY)
         return unit
 
     def reload(self, unit_dict: dict):
@@ -1806,7 +1805,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
                     unit_dict_list=self.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL),
                     working_directory=self.working_directory, debug=self.debug, locator=flow_locator,
                     intermediate_data_mapper=data_mapper_for_initialization,
-                    data_mapper_to_inherite=self.workflow.intermediate_data_mapper, 
+                    data_mapper_to_inherit=self.workflow.intermediate_data_mapper, 
                     outer_data_mappers=self.workflow.outer_data_mappers,
                     control_workunit=self, sql_service=self.sql_service)
                 self.sub_workflows.append(workflow)
@@ -1865,7 +1864,6 @@ class GeneralWorkUnit(ControlWorkUnit):
         execute: Executes the GeneralWorkUnit, i.e., executes the sub_workflow.
     """
     sub_workflow: WorkFlow
-    sqlite_filename: str
     save_snapshot: bool
     latest_pickle_filepath: str
     data_mapper_for_init: dict
@@ -1906,20 +1904,19 @@ class GeneralWorkUnit(ControlWorkUnit):
     @classmethod
     def from_dict(cls, unit_dict: dict, working_directory: str = BASE_DIRECTORY,
                 sql_service: SqlDbService | None = None,
-                sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
                 save_snapshot: bool = False, debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initializes an instance of GeneralWorkUnit from a given dictionary.
 
-        Here, however, `api` must be `general` to indicate that the WorkUnit is a GeneralWorkUnit, 
-        and the arguments contained in `args` are an assemble of WorkUnits forming a WorkFlow and 
+        Here, however, `api` must be `general` to indicate that the WorkUnit is a GeneralWorkUnit,
+        and the arguments contained in `args` are an assemble of WorkUnits forming a WorkFlow and
         required information to execute the GeneralWorkUnit (the whole workflow).
 
         Args:
             unit_dict (dict): Configuration dictionary parsed from Json configuration containing information to initialize a task.
             working_directory (str, optional): Indicates where to run the job. Default to current directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
             debug (bool, optional): Indicates whether to run in debug mode.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
 
@@ -1927,7 +1924,7 @@ class GeneralWorkUnit(ControlWorkUnit):
             LoopWorkUnit: An instance of LoopWorkUnit initialized with the given configuration.
         """
         # Handle working directory.
-        # Highest priority: use the working directory passed in by the initialization function; 
+        # Highest priority: use the working directory passed in by the initialization function;
         # Lowest priority: use BASE_DIRECTORY.
         if path.abspath(working_directory) == path.abspath(BASE_DIRECTORY):
             if (work_dir_from_unit_dict:=unit_dict.get(WORKUNIT_ARGUMENT_LIST_KEY).get(WORKING_DIRECTORY_KEY)):
@@ -1935,7 +1932,6 @@ class GeneralWorkUnit(ControlWorkUnit):
 
         unit_dict[WORKUNIT_ARGUMENT_LIST_KEY][WORKING_DIRECTORY_KEY] = working_directory    # Update working directory to the unit dict.
         make_directory(working_directory)
-        # sql_service was filepath before
 
         # Temporarily change directory before initialization.
         chdir(working_directory)
@@ -1972,7 +1968,7 @@ class GeneralWorkUnit(ControlWorkUnit):
         if (unit_dict_list:=unit.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL)):
             unit.sub_workflow = WorkFlow.from_list(
                 unit_dict_list, debug=debug, 
-                data_mapper_to_inherite=general_unit_data_mapper, 
+                data_mapper_to_inherit=general_unit_data_mapper, 
                 control_workunit=unit, sql_service=unit.sql_service)
             if unit.sub_workflow.status == StatusCode.READY_TO_START:
                 unit.status = StatusCode.READY_TO_START
@@ -1989,84 +1985,77 @@ class GeneralWorkUnit(ControlWorkUnit):
         return unit
     
     @classmethod
-    def from_json_string(cls, json_str: str, 
-                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False, 
+    def from_json_string(cls, json_str: str,
+                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False,
                         sql_service: SqlDbService | None = None,
-                        sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
                         debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initialize an instance of GeneralWorkUnit from a serialized json string.
-        
+
         Args:
             json_str (str): The serialized json string.
             working_directory (str, optional): Indicates where to run the job. Default to current working directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
-            overwrite_database: If overwrite the database file when it exists. Default False.
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
             debug (bool, optional): Indicates whether to run in debug mode. Default False.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
-        
+
         Returns:
             An instance of WorkFlow.
         """
         unit_dict = loads(json_str)
-        return __class__.from_dict(unit_dict=unit_dict, working_directory=working_directory, 
-                                        save_snapshot=save_snapshot, sqlite_filename=sqlite_filename, 
-                                        overwrite_database=overwrite_database, debug=debug, 
-                                        data_mapper_for_init=data_mapper_for_init)
+        return __class__.from_dict(unit_dict=unit_dict, working_directory=working_directory,
+                                        sql_service=sql_service, save_snapshot=save_snapshot,
+                                        debug=debug, data_mapper_for_init=data_mapper_for_init)
 
     @classmethod
     def from_json_file_object(cls, json_fobj: TextIOWrapper,
                             working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False,
                             sql_service: SqlDbService | None = None,
-                            sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
                             debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initialize an instance of GeneralWorkUnit from a json file object.
-        
+
         Args:
             json_fobj (TextIOWrapper): The instance of a json file containing GeneralWorkUnit configuration information.
             working_directory (str, optional): Indicates where to run the job. Default to current working directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
-            overwrite_database: If overwrite the database file when it exists. Default False.
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
             debug (bool, optional): Indicates whether to run in debug mode. Default False.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
-        
+
         Returns:
             An instance of GeneralWorkUnit.
         """
         json_str = json_fobj.read()
-        return __class__.from_json_string(json_str=json_str, working_directory=working_directory, 
+        return __class__.from_json_string(json_str=json_str, working_directory=working_directory,
                                                 sql_service=sql_service,
-                                                save_snapshot=save_snapshot, sqlite_filename=sqlite_filename, overwrite_database=overwrite_database,
+                                                save_snapshot=save_snapshot,
                                                 debug=debug, data_mapper_for_init=data_mapper_for_init)
 
     @classmethod
-    def from_json_filepath(cls, json_filepath: str, 
-                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False, 
-                        sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
+    def from_json_filepath(cls, json_filepath: str,
+                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False,
+                        sql_service: SqlDbService | None = None,
                         debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initialize an instance of GeneralWorkUnit from a json filepath.
-        
+
         Args:
             json_filepath (str): The path to a json file containing GeneralWorkUnit configuration information.
             working_directory (str, optional): Indicates where to run the job. Default to current working directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
-            overwrite_database (bool, optional): If overwrite the database file when it exists. Default False.
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
             debug (bool, optional): Indicates whether to run in debug mode. Default False.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
-        
+
         Returns:
             An instance of WorkFlow.
         """
         with open(json_filepath) as fobj:
-            return __class__.from_json_file_object(fobj, working_directory=working_directory, 
-                                                    save_snapshot=save_snapshot, sqlite_filename=sqlite_filename, 
-                                                    overwrite_database=overwrite_database, debug=debug, 
-                                                    data_mapper_for_init=data_mapper_for_init)
+            return __class__.from_json_file_object(fobj, working_directory=working_directory,
+                                                    save_snapshot=save_snapshot, sql_service=sql_service,
+                                                    debug=debug, data_mapper_for_init=data_mapper_for_init)
         
     def execute(self) -> Tuple[str, Any]:
         """Executes the GeneralWorkUnit.

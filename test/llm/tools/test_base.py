@@ -97,3 +97,16 @@ def test_toolset_execute_one_not_found():
     is_success, output = ts._ToolSet__execute_one("missing_tool", "{}")
     assert is_success is False
     assert "not found" in output
+
+def test_toolset_add_tool():
+    """ToolSet.add_tool registers a tool for later execution."""
+    def greet(name: str) -> str:
+        """Greets a person."""
+        return f"Hello, {name}!"
+
+    tool = FunctionTool(mapped_callable=greet)
+    ts = ToolSet()
+    ts.add_tool(tool)
+
+    assert ts.tools == [tool]
+    assert bool(ts) is True
