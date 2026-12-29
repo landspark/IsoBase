@@ -14,7 +14,6 @@ from __future__ import annotations
 from abc import ABC
 from datetime import datetime, timezone, tzinfo
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Tuple, TypeVar
-from uuid import uuid4
 
 from bson import ObjectId
 from pymongo import MongoClient
