@@ -52,4 +52,3 @@ Short description.
 ## Docs
 
 - Bilingual docs exist for several modules: `README.md` / `README.zh-cn.md`, `QUICKSTART.md` / `QUICKSTART.zh-cn.md`; developer guide in `docs/developer.md` / `developer.zh-cn.md`.
-- Module READMEs are sometimes ahead/behind the code — verify signatures in source before documenting or coding.

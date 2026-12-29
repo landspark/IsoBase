@@ -215,7 +215,7 @@ A loop executes a sequence of inner units iteratively over an iterable object (l
 - **`loop_datum_varname`**: The assigned variable name for the current item in the loop. Inside the `workunits` list, you reference the item using ``"`current_url`"``.
 - **`run_in_subfolders` (Optional)**: If set to `true`, the workflow engine will create a sub-directory for each iteration (named after the iteration index) and execute the inner workunits within that isolated path. Excellent for parallel file generation tasks.
 
-#### 2. Cluster Batch Structure (`ClusterBatchWorkUnit`, Under Construction)
+#### 2. Cluster Batch Structure (`ClusterBatchWorkUnit`)
 
 If you are running the workflow on an HPC cluster environment (like Slurm), you can replace `"api": "loop"` with `"api": "cluster_batch"`.
 

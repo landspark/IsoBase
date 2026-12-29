@@ -1076,7 +1076,7 @@ is functionally complete for all three stores (memory / SQL / Mongo). Vector ind
 3. `parsers/pdf.py` - PDF extraction
 4. `parsers/url.py` - Web page extraction
 
-**Note:** Markdown structure-aware splitting lives in `chunking/markdown.py`, not `parsers/markdown.py`, unless a future parser phase introduces a true document-format parser.
+Markdown structure-aware splitting lives in `chunking/markdown.py`.
 
 **New dependencies:**
 
