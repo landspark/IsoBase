@@ -124,8 +124,8 @@ items = KnowledgeDocument.find_many({"title": "Example"})
 count = KnowledgeDocument.count({"view_count": {"$gt": 10}})
 
 # MongoDB-specific operations
-KnowledgeDocument.update_attributes({"title": "Updated"})
-KnowledgeDocument.inc_attributes({"view_count": 1})
+document.update_attributes({"title": "Updated"})
+document.inc_attributes({"view_count": 1})
 ```
 
 MongoDB model behavior:
