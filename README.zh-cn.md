@@ -15,7 +15,7 @@ IsoBase 反其道而行，先构建你的逻辑，再选择你的提供商，按
 
 它是一个厂商中立的 Python 框架，围绕三根支柱构建：
 
-- **JSON 驱动的工作流引擎** — 声明式定义执行树；工作单元将状态持久化到 SQLite，工作流可以暂停、恢复、在重启后继续运行。
+- **JSON 驱动的工作流引擎** — 声明式定义执行树；工作单元状态可持久化到 SQL 数据库（SQLite/PostgreSQL），使工作流可以暂停、恢复、在重启后继续运行。
 - **厂商中立的 LLM 层** — 同样的 `ask()` / `generate()` / `generate_stream()` 调用，在 OpenAI Chat、Anthropic Messages、DashScope 或任何兼容端点上行为一致。多轮工具调用、流式输出、扩展思考、联网搜索均为内置能力。
 - **可插拔的知识库 (RAG)** — 文档索引 → 向量嵌入 → 稠密 (cosine)、稀疏 (BM25) 或混合 (RRF 融合) 检索。三种存储后端（内存、SQL、Mongo），核心路径零额外依赖。
 
@@ -43,6 +43,16 @@ IsoBase 反其道而行，先构建你的逻辑，再选择你的提供商，按
 | 检索增强（稠密 / 稀疏 / 混合 / RRF / 重排序）       | ✅           |
 | 文档解析器                                          | 未来计划     |
 | 向量索引后端（pgvector / FAISS）                    | 未来性能优化 |
+
+## Agent Skill
+
+本仓库在 [`skill/`](./skill) 目录中提供了一份 AI agent skill。将其挂载到你的 agent skills 目录后，便可在其他工作区中将 IsoBase 作为依赖库使用，或对其进行二次开发：
+
+```bash
+ln -s /path/to/IsoBase/skill ~/.agents/skills/isobase
+```
+
+链接名 `isobase` 与 [`skill/SKILL.md`](./skill/SKILL.md) 中的 `name` 字段一致。若你的 agent 使用的 skills 目录不同，请替换 `~/.agents/skills`。
 
 ## 开发者指南
 

@@ -19,7 +19,7 @@ later. Swap them when you need to.
 
 It is a provider-neutral Python framework built around three pillars:
 
-- A **JSON-driven workflow engine** — define execution trees declaratively; units persist state to SQLite so workflows can pause, resume, and recover across restarts.
+- A **JSON-driven workflow engine** — define execution trees declaratively; unit status can be persisted to SQL (SQLite/PostgreSQL) so workflows can pause, resume, and recover across restarts.
 - A **vendor-neutral LLM layer** — the same `ask()` / `generate()` / `generate_stream()` calls work identically on OpenAI Chat, Anthropic Messages, DashScope, or any compatible endpoint. Multi-turn tool calling, streaming, extended thinking, and web search come standard.
 - A **pluggable knowledge base (RAG)** — index documents, embed chunks, retrieve via dense (cosine), sparse (BM25), or hybrid (RRF fusion) modes. Three storage backends (memory, SQL, Mongo). Zero extra dependencies for the core path.
 
@@ -51,6 +51,16 @@ All six planned phases of the knowledge-base module are complete or accounted fo
 | Retrieval enhancement (dense / sparse / hybrid / RRF / rerank)   | ✅                              |
 | Document parsers                                                 | future                          |
 | Vector index backends (pgvector / FAISS)                         | future performance optimization |
+
+## Agent Skill
+
+The repository ships an AI agent skill in [`skill/`](./skill). Mount it into your agent's skills directory to use IsoBase from other workspaces, either as a dependency or for secondary development:
+
+```bash
+ln -s /path/to/IsoBase/skill ~/.agents/skills/isobase
+```
+
+The symlink name `isobase` matches the `name` field in [`skill/SKILL.md`](./skill/SKILL.md). Replace `~/.agents/skills` with your agent's skills directory if it differs.
 
 ## Developers Guideline
 
