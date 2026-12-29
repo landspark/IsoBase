@@ -12,6 +12,7 @@ Reference: https://github.com/jyesselm/dreem/blob/main/dreem/logger.py
 """
 
 # Here put the import lib.
+import os
 import logging
 import colorlog
 
@@ -47,8 +48,8 @@ def init_logger(name, log_outfile=None, testing_mode=False, start=False) -> logg
 
     if log_outfile is not None:
         if start:
-            from .file_system import remove_file
-            remove_file(log_outfile)
+            if os.path.isfile(log_outfile):
+                os.remove(log_outfile)
         fileHandler = logging.FileHandler(log_outfile)
         fileHandler.setFormatter(logging.Formatter(log_format))
         logger.addHandler(fileHandler)
