@@ -9,8 +9,13 @@ on:
         description: 'Version to build (e.g., 0.1.6)'
         required: true
         type: string
+      setup_conda:
+        description: 'Set up Miniconda and install Anaconda Client?'
+        required: false
+        default: 'false'
+        type: boolean
       upload:
-        description: 'Upload to Anaconda Cloud?'
+        description: 'Upload to Anaconda Cloud? Requires setup_conda'
         required: false
         default: 'false'
         type: boolean
@@ -66,6 +71,7 @@ jobs:
           ls -R output_bld
 
       - name: Setup Miniconda
+        if: github.event_name == 'release' || inputs.setup_conda == true
         uses: conda-incubator/setup-miniconda@v4
         with:
           miniforge-version: latest
@@ -73,12 +79,13 @@ jobs:
           auto-activate: true
 
       - name: Install Anaconda Client
+        if: github.event_name == 'release' || inputs.setup_conda == true
         shell: bash -el {0}
         run: |
           conda install -y -c conda-forge anaconda-client
 
       - name: Upload to Anaconda Cloud
-        if: github.event_name == 'release' || inputs.upload == true
+        if: github.event_name == 'release' || (inputs.setup_conda == true && inputs.upload == true)
         shell: bash -el {0}
         env:
           ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
