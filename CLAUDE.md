@@ -89,7 +89,7 @@ A nested tree of execution units driven by JSON "order" files.
 - **Execution Hierarchy**: `ExecutionEntity` (base, handles SQLite sync) -> `WorkUnit` (single step mapped to a Python API) -> `WorkFlow` (sequential list of units) -> `GeneralWorkUnit` (outermost entry point).
 - **APIs**: Registered via `UNIT_API_MAPPER` in `config.py` at import time.
 - **Data Flow**: Handled via `intermediate_data_mapper` and `outer_data_mappers`. Variables wrapped in backticks (e.g. ``"`var_name`"``) are dynamically resolved at runtime.
-- **Persistence**: Statuses auto-sync to SQLite via `database.py`. `GeneralWorkUnit` can pickle snapshot state (`save_snapshot=True`) for resume/continue computing.
+- **Persistence**: Statuses auto-sync to SQLite via the workflow execution models (`isobase/workflow/models.py`, backed by `isobase/database/sql.py`). `GeneralWorkUnit` can pickle snapshot state (`save_snapshot=True`) for resume/continue computing.
 
 ### Other Modules
 
