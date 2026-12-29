@@ -106,13 +106,26 @@ general = GeneralWorkUnit.from_json_filepath(
     json_filepath="path/to/order.json",
     working_directory="your/working/directory",
     save_snapshot=True,
-    overwrite_database=True,
 )
 return_key, return_value = general.execute()
 pickle_filepath = general.latest_pickle_filepath
 ```
 
-When you created the `general` in the code above, a local SQLite database file is created in your working directory to update and track the execution status of your workflow. If your application already uses a relational database (like PostgreSQL) via the `isobase.database` module, you can inject it directly by passing `sql_service=sql_db` to `GeneralWorkUnit.from_json_file_object`, `from_json_string`, or `from_dict` (note: `from_json_filepath` does not accept `sql_service`).
+Execution status is persisted only when a `sql_service` is provided to `from_json_filepath`, `from_json_file_object`, `from_json_string`, or `from_dict`. For a local SQLite database, `SqlDbService.sqlite(...)` creates a file automatically (and accepts `overwrite=True` to reset an existing file):
+
+```python
+from isobase.database import SqlDbService
+
+sql_service = SqlDbService.sqlite("your/working/directory/database.db", overwrite=True)
+general = GeneralWorkUnit.from_json_filepath(
+    json_filepath="path/to/order.json",
+    working_directory="your/working/directory",
+    save_snapshot=True,
+    sql_service=sql_service,
+)
+```
+
+Any configured `SqlDbService` (SQLite, PostgreSQL, etc.) can be injected the same way.
 
 The data output throughout the execution of the `general` are able to be read from the `return_value`.
 

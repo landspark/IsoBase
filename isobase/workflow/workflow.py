@@ -47,13 +47,12 @@ from .config import (
     Placeholder,
 )
 
-from isobase.database.sql import SqlDbService, sql_db
+from isobase.database.sql import SqlDbService
 
 from .models import WorkflowExecutionRecord, Base as WorkflowBase
 
-BASE_DIRECTORY = getcwd()   # Base working directory. 
+BASE_DIRECTORY = getcwd()   # Base working directory.
                             # (Not the current directory where this file is located, but the directory where the program is triggered.)
-DEFAULT_SQLITE_FILENAME = "database.db" # Default database filename.
 
 # In the Json file used to define the workflow, 
 # keys in the mapper are defined by the developer,
@@ -1865,7 +1864,6 @@ class GeneralWorkUnit(ControlWorkUnit):
         execute: Executes the GeneralWorkUnit, i.e., executes the sub_workflow.
     """
     sub_workflow: WorkFlow
-    sqlite_filename: str
     save_snapshot: bool
     latest_pickle_filepath: str
     data_mapper_for_init: dict
@@ -1906,20 +1904,19 @@ class GeneralWorkUnit(ControlWorkUnit):
     @classmethod
     def from_dict(cls, unit_dict: dict, working_directory: str = BASE_DIRECTORY,
                 sql_service: SqlDbService | None = None,
-                sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
                 save_snapshot: bool = False, debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initializes an instance of GeneralWorkUnit from a given dictionary.
 
-        Here, however, `api` must be `general` to indicate that the WorkUnit is a GeneralWorkUnit, 
-        and the arguments contained in `args` are an assemble of WorkUnits forming a WorkFlow and 
+        Here, however, `api` must be `general` to indicate that the WorkUnit is a GeneralWorkUnit,
+        and the arguments contained in `args` are an assemble of WorkUnits forming a WorkFlow and
         required information to execute the GeneralWorkUnit (the whole workflow).
 
         Args:
             unit_dict (dict): Configuration dictionary parsed from Json configuration containing information to initialize a task.
             working_directory (str, optional): Indicates where to run the job. Default to current directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
             debug (bool, optional): Indicates whether to run in debug mode.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
 
@@ -1927,7 +1924,7 @@ class GeneralWorkUnit(ControlWorkUnit):
             LoopWorkUnit: An instance of LoopWorkUnit initialized with the given configuration.
         """
         # Handle working directory.
-        # Highest priority: use the working directory passed in by the initialization function; 
+        # Highest priority: use the working directory passed in by the initialization function;
         # Lowest priority: use BASE_DIRECTORY.
         if path.abspath(working_directory) == path.abspath(BASE_DIRECTORY):
             if (work_dir_from_unit_dict:=unit_dict.get(WORKUNIT_ARGUMENT_LIST_KEY).get(WORKING_DIRECTORY_KEY)):
@@ -1935,7 +1932,6 @@ class GeneralWorkUnit(ControlWorkUnit):
 
         unit_dict[WORKUNIT_ARGUMENT_LIST_KEY][WORKING_DIRECTORY_KEY] = working_directory    # Update working directory to the unit dict.
         make_directory(working_directory)
-        # sql_service was filepath before
 
         # Temporarily change directory before initialization.
         chdir(working_directory)
@@ -1989,84 +1985,77 @@ class GeneralWorkUnit(ControlWorkUnit):
         return unit
     
     @classmethod
-    def from_json_string(cls, json_str: str, 
-                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False, 
+    def from_json_string(cls, json_str: str,
+                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False,
                         sql_service: SqlDbService | None = None,
-                        sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
                         debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initialize an instance of GeneralWorkUnit from a serialized json string.
-        
+
         Args:
             json_str (str): The serialized json string.
             working_directory (str, optional): Indicates where to run the job. Default to current working directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
-            overwrite_database: If overwrite the database file when it exists. Default False.
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
             debug (bool, optional): Indicates whether to run in debug mode. Default False.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
-        
+
         Returns:
             An instance of WorkFlow.
         """
         unit_dict = loads(json_str)
-        return __class__.from_dict(unit_dict=unit_dict, working_directory=working_directory, 
-                                        save_snapshot=save_snapshot, sqlite_filename=sqlite_filename, 
-                                        overwrite_database=overwrite_database, debug=debug, 
-                                        data_mapper_for_init=data_mapper_for_init)
+        return __class__.from_dict(unit_dict=unit_dict, working_directory=working_directory,
+                                        sql_service=sql_service, save_snapshot=save_snapshot,
+                                        debug=debug, data_mapper_for_init=data_mapper_for_init)
 
     @classmethod
     def from_json_file_object(cls, json_fobj: TextIOWrapper,
                             working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False,
                             sql_service: SqlDbService | None = None,
-                            sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
                             debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initialize an instance of GeneralWorkUnit from a json file object.
-        
+
         Args:
             json_fobj (TextIOWrapper): The instance of a json file containing GeneralWorkUnit configuration information.
             working_directory (str, optional): Indicates where to run the job. Default to current working directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
-            overwrite_database: If overwrite the database file when it exists. Default False.
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
             debug (bool, optional): Indicates whether to run in debug mode. Default False.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
-        
+
         Returns:
             An instance of GeneralWorkUnit.
         """
         json_str = json_fobj.read()
-        return __class__.from_json_string(json_str=json_str, working_directory=working_directory, 
+        return __class__.from_json_string(json_str=json_str, working_directory=working_directory,
                                                 sql_service=sql_service,
-                                                save_snapshot=save_snapshot, sqlite_filename=sqlite_filename, overwrite_database=overwrite_database,
+                                                save_snapshot=save_snapshot,
                                                 debug=debug, data_mapper_for_init=data_mapper_for_init)
 
     @classmethod
-    def from_json_filepath(cls, json_filepath: str, 
-                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False, 
-                        sqlite_filename: str = DEFAULT_SQLITE_FILENAME, overwrite_database: bool = False,
+    def from_json_filepath(cls, json_filepath: str,
+                        working_directory: str = BASE_DIRECTORY, save_snapshot: bool = False,
+                        sql_service: SqlDbService | None = None,
                         debug: bool = False, data_mapper_for_init: dict = dict()) -> GeneralWorkUnit:
         """Initialize an instance of GeneralWorkUnit from a json filepath.
-        
+
         Args:
             json_filepath (str): The path to a json file containing GeneralWorkUnit configuration information.
             working_directory (str, optional): Indicates where to run the job. Default to current working directory.
-            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file 
+            save_snapshot (bool, optional): Whether to automatically save the GeneralWorkUnit instance as a pickle file
                                         when it exits due to Error, Pause, or Completion. Default False.
-            sqlite_filename (str, optional): Fallback local database filename if no sql_service is provided.
-            overwrite_database (bool, optional): If overwrite the database file when it exists. Default False.
+            sql_service (SqlDbService, optional): Database service used for execution tracking. If omitted, execution status is not persisted.
             debug (bool, optional): Indicates whether to run in debug mode. Default False.
             data_mapper_for_init (dict, optional): An data mapper for initialization, which can be used to pass in data of types that are inconvenient to record in JSON.
-        
+
         Returns:
             An instance of WorkFlow.
         """
         with open(json_filepath) as fobj:
-            return __class__.from_json_file_object(fobj, working_directory=working_directory, 
-                                                    save_snapshot=save_snapshot, sqlite_filename=sqlite_filename, 
-                                                    overwrite_database=overwrite_database, debug=debug, 
-                                                    data_mapper_for_init=data_mapper_for_init)
+            return __class__.from_json_file_object(fobj, working_directory=working_directory,
+                                                    save_snapshot=save_snapshot, sql_service=sql_service,
+                                                    debug=debug, data_mapper_for_init=data_mapper_for_init)
         
     def execute(self) -> Tuple[str, Any]:
         """Executes the GeneralWorkUnit.
