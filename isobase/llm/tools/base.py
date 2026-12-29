@@ -187,6 +187,14 @@ class ToolSet():
         """Initializes a ToolSet instance."""
         self.tools = tools or []
 
+    def add_tool(self, tool: FunctionTool) -> None:
+        """Adds a tool to the toolset.
+
+        Args:
+            tool (FunctionTool): The tool to add.
+        """
+        self.tools.append(tool)
+
     def __execute_one(self, func_name: str, arguments_json: str, callbacks: Optional[List[BaseLLMCallback]] = None) -> Tuple[bool, Any]:
         """Executes a single named tool with the given JSON arguments.
 
