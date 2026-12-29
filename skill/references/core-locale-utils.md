@@ -95,3 +95,13 @@ metadata, body = MarkdownFixer.extract_front_matter(text)
 - `extract_front_matter(text: str) -> Tuple[Dict[str, Any], str]`: returns `(yaml_metadata, body)`; raises `ValueError` on invalid YAML front matter.
 
 `MarkdownFixer` underpins `MarkdownChunker`.
+
+### Misc helpers
+
+```python
+from isobase.utils import is_none_or_empty, none_if_empty
+
+is_none_or_empty("")   # True (also None, empty sized objects such as [] / {} / b"")
+is_none_or_empty(0)    # False
+none_if_empty("")      # None; returns the value unchanged otherwise
+```

@@ -69,7 +69,7 @@ loaded = KnowledgeDocument.find_by_id(document.id)
 - `MongoDbService(uri=None, database_name=None, client=None, time_zone=timezone.utc, transactions_enabled=None)`: `.configure(...)`, `.close()`, `.client`, `.db`, `.create_session`-style access via `.client`.
 - `configure_mongo_db(...) -> MongoDbService` configures module-global `mongo_db`. (Not `configure_mongodb` — README is stale.)
 - Per-model override: `KnowledgeDocument.use_mongo_service(service)`.
-- `collection_name` ClassVar; `id` property maps to BSON `_id`.
+- `collection_name` ClassVar; `datetime_fields` ClassVar (default `("created_time", "updated_time")`) lists fields parsed from ISO strings by `from_dict`; subclasses can extend it; `id` property maps to BSON `_id`.
 
 `MongoDbModel` operations (instance methods use `self`; classmethods use `cls`):
 
@@ -77,7 +77,7 @@ loaded = KnowledgeDocument.find_by_id(document.id)
 - `to_dict(to_database=False)`, `from_dict(data)`
 - `find_by_id(id)`, `find_one(filter)`, `find_many(filter=None, sort=None, skip=0, limit=0)`, `count(filter=None)`, `aggregate(pipeline)`
 - `insert(session=None)`, `update(session=None)`, `delete(session=None)`, `delete_many(filter, session=None)`
-- `update_attributes(mapper, editable_attrs=None, update_timestamp=True, timestamp_field="updated_time", skip_none_or_empty=False, add_nonexistent_attrs=False, session=None)` — returns `(updated, blocked, nonexistent, summary)`
+- `update_attributes(mapper, editable_attrs=None, update_timestamp=True, timestamp_field="updated_time", skip_none_or_empty=False, empty_as_none=False, add_nonexistent_attrs=False, session=None)` — returns `(updated, blocked, nonexistent, summary)`. Empty values are written as-is by default; `skip_none_or_empty=True` skips them; `empty_as_none=True` normalizes them to `None` (the two flags cannot be combined).
 - `unset_attributes(...)`, `unset_attribute(...)`, `inc_attributes(mapper, session=None)`
 - `execute_transaction(callback, **kwargs)` — uses session transaction when supported; falls back to `callback(session=None, **kwargs)` if transactions unavailable (e.g. standalone MongoDB). (Not `execute_atomic` — README is stale.)
 - `init_transaction_support()`, `synchronize_from(...)`
