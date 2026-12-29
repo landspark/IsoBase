@@ -15,7 +15,7 @@ TODO (Zhong): Continue computing. (Completed 2024-03-20 01:15 UTC-5)
 TODO (Zhong): How to indicate error from inner units. (Completed 2024-03-13 19:00 UTC-5)
 TODO (Zhong): Cluster Batch.
 TODO (Zhong): Data Output to excel (enzy_htp.core.file_system.write_data_to_excel, Completed 2024-05-12 19:50 UTC-5). 
-TODO (Zhong): How to lower the memeory cost due to inherited_data_mapper? (Use outer_data_mappers instead, Completed 2024-09-10 18:18).
+TODO (Zhong): How to lower the memory cost due to inherited_data_mapper? (Use outer_data_mappers instead, Completed 2024-09-10 18:18).
 TODO (Zhong): How to optimize the return value of workflow.execute().
 
 @File    :   workflow.py
@@ -404,7 +404,7 @@ class WorkFlow(ExecutionEntity):
                 debug: bool = False, 
                 locator: List[int] = list(), 
                 intermediate_data_mapper: Dict[str, Any] = dict(), 
-                data_mapper_to_inherite: Dict[str, Any] = dict(),
+                data_mapper_to_inherit: Dict[str, Any] = dict(),
                 outer_data_mappers: List[dict] = list(),
                 control_workunit: ControlWorkUnit = None,
                 sql_service: SqlDbService | None = None,
@@ -417,7 +417,7 @@ class WorkFlow(ExecutionEntity):
             locator (List[int]): A list of the hierarchical indexes to locate the current workflow.
                                 If the current workflow is at the outermost level, this value is an empty list.
             intermediate_data_mapper (Dict[str, Any], optional): The initial value of intermediate_data_mapper.
-            data_mapper_to_inherite (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
+            data_mapper_to_inherit (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
             outer_data_mappers (List[dict], optional): List of data mappers from outer layer workflows.
             control_workunit (ControlWorkUnit): The outer ControlWorkUnit instance hosting the current workflow.
             sql_service (SqlDbService, optional): The database service to use for execution tracking.
@@ -427,7 +427,7 @@ class WorkFlow(ExecutionEntity):
         # Assigned values.
         self.intermediate_data_mapper = intermediate_data_mapper
 
-        self.outer_data_mappers = [data_mapper_to_inherite] + outer_data_mappers.copy()
+        self.outer_data_mappers = [data_mapper_to_inherit] + outer_data_mappers.copy()
         LOGGER.debug(f"outer_data_mappers: {self.outer_data_mappers}")
 
         self.control_workunit = control_workunit
@@ -444,7 +444,7 @@ class WorkFlow(ExecutionEntity):
     def from_list(cls, unit_dict_list: List[dict], working_directory: str = BASE_DIRECTORY, 
                 debug: bool = False, locator: List[int] = list(),
                 intermediate_data_mapper: Dict[str, Any] = dict(), 
-                data_mapper_to_inherite: Dict[str, Any] = dict(),
+                data_mapper_to_inherit: Dict[str, Any] = dict(),
                 outer_data_mappers: List[dict] = list(),
                 control_workunit: ControlWorkUnit = None, 
                 sql_service: SqlDbService | None = None,
@@ -458,7 +458,7 @@ class WorkFlow(ExecutionEntity):
             locator (List[int]): A list of the hierarchical indexes to locate the current workflow.
                                 If the current workflow is at the outermost level, locator is an empty list.
             intermediate_data_mapper (Dict[str, Any], optional): The initial value of intermediate_data_mapper.
-            data_mapper_to_inherite (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
+            data_mapper_to_inherit (Dict[str, Any], optional): The data mapper containing the data to be inherited, typically the data mapper of the current layer workflow.
             outer_data_mappers (List[dict], optional): List of data mappers from outer layer workflows.
             control_workunit (ControlWorkUnit): The outer ControlWorkUnit instance hosting the current workflow.
             sql_service (SqlDbService, optional): The database service to use for execution tracking.
@@ -469,7 +469,7 @@ class WorkFlow(ExecutionEntity):
         flow = __class__(working_directory=working_directory, 
                 debug=debug, locator=locator, 
                 intermediate_data_mapper=intermediate_data_mapper, 
-                data_mapper_to_inherite=data_mapper_to_inherite, 
+                data_mapper_to_inherit=data_mapper_to_inherit, 
                 outer_data_mappers=outer_data_mappers, 
                 control_workunit=control_workunit, 
                 sql_service=sql_service)
@@ -1363,7 +1363,7 @@ class IterativeWorkUnit(ControlWorkUnit):
         flow_locator.append(self.encode_layer_index())
         placeholder_sub_workflow = WorkFlow.from_list(unit_dict_list=self.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL),
             debug=self.debug, intermediate_data_mapper=data_mapper_for_initialize_as_intermediate,
-            data_mapper_to_inherite=self.workflow.intermediate_data_mapper, 
+            data_mapper_to_inherit=self.workflow.intermediate_data_mapper, 
             outer_data_mappers=self.workflow.outer_data_mappers, 
             locator=flow_locator, control_workunit=self)
         self.status = placeholder_sub_workflow.status
@@ -1616,7 +1616,7 @@ class LoopWorkUnit(IterativeWorkUnit):
                     unit_dict_list=self.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL), 
                     working_directory=self.working_directory, debug=self.debug, locator=flow_locator,
                     intermediate_data_mapper=data_mapper_for_initialization,
-                    data_mapper_to_inherite=self.workflow.intermediate_data_mapper,
+                    data_mapper_to_inherit=self.workflow.intermediate_data_mapper,
                     outer_data_mappers=self.workflow.outer_data_mappers,
                     control_workunit=self, sql_service=self.sql_service)
                 self.sub_workflows.append(workflow)
@@ -1805,7 +1805,7 @@ class ClusterBatchWorkUnit(IterativeWorkUnit):  # TODO (Zhong)
                     unit_dict_list=self.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL),
                     working_directory=self.working_directory, debug=self.debug, locator=flow_locator,
                     intermediate_data_mapper=data_mapper_for_initialization,
-                    data_mapper_to_inherite=self.workflow.intermediate_data_mapper, 
+                    data_mapper_to_inherit=self.workflow.intermediate_data_mapper, 
                     outer_data_mappers=self.workflow.outer_data_mappers,
                     control_workunit=self, sql_service=self.sql_service)
                 self.sub_workflows.append(workflow)
@@ -1968,7 +1968,7 @@ class GeneralWorkUnit(ControlWorkUnit):
         if (unit_dict_list:=unit.args_dict_to_pass.get(CONTROL_BODY_WORKUNITS_LABEL)):
             unit.sub_workflow = WorkFlow.from_list(
                 unit_dict_list, debug=debug, 
-                data_mapper_to_inherite=general_unit_data_mapper, 
+                data_mapper_to_inherit=general_unit_data_mapper, 
                 control_workunit=unit, sql_service=unit.sql_service)
             if unit.sub_workflow.status == StatusCode.READY_TO_START:
                 unit.status = StatusCode.READY_TO_START
