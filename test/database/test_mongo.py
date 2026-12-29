@@ -112,6 +112,18 @@ def test_from_dict_only_converts_timestamp_fields(fake_collection):
     assert doc.updated_time == datetime(2024, 1, 2, 10, tzinfo=timezone.utc)
 
 
+def test_from_dict_supports_custom_datetime_fields(fake_collection):
+    """Subclasses can extend MongoDbModel.datetime_fields."""
+    class CustomDoc(_TestDoc):
+        datetime_fields = _TestDoc.datetime_fields + ("processed_at",)
+
+    doc = CustomDoc.from_dict(
+        {"processed_at": "2024-03-01T00:00:00+00:00"}
+    )
+
+    assert doc.processed_at == datetime(2024, 3, 1, tzinfo=timezone.utc)
+
+
 def test_update_attributes_skip_none_or_empty_keeps_falsy_values(fake_collection):
     """skip_none_or_empty skips None/empty containers but keeps 0 and False."""
     doc = _TestDoc(

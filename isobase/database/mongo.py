@@ -181,11 +181,20 @@ def configure_mongo_db(
 
 
 class MongoDbModel(ABC):
-    """Abstract base model class with common MongoDB operations using PyMongo."""
+    """Abstract base model class with common MongoDB operations using PyMongo.
+
+    Attributes:
+        collection_name (ClassVar[Optional[str]]): MongoDB collection name.
+        datetime_fields (ClassVar[Tuple[str, ...]]): Field names whose
+            ISO-8601 string values are parsed into ``datetime`` by
+            :meth:`from_dict`. Subclasses may extend this tuple to
+            declare additional datetime fields.
+    """
 
     collection_name: ClassVar[Optional[str]] = None
     mongo_service: ClassVar[MongoDbService] = mongo_db
     _supports_transactions: ClassVar[Optional[bool]] = None
+    datetime_fields: ClassVar[Tuple[str, ...]] = ("created_time", "updated_time")
     created_time: Optional[datetime] = None
     updated_time: Optional[datetime] = None
 
@@ -284,8 +293,9 @@ class MongoDbModel(ABC):
     def from_dict(cls: type[T], data: dict) -> T:
         """Deserializes a dictionary into a model instance.
 
-        ISO-8601 strings for ``created_time`` and ``updated_time`` are
-        converted to ``datetime``; all other string fields are kept as-is.
+        ISO-8601 strings for fields declared in :attr:`datetime_fields`
+        are converted to ``datetime``; all other string fields are kept
+        as-is.
 
         Args:
             data (dict): The source dictionary.
@@ -294,7 +304,7 @@ class MongoDbModel(ABC):
             MongoDbModel: An instance of the class.
         """
         parsed_data = data.copy()
-        for key in ("created_time", "updated_time"):
+        for key in cls.datetime_fields:
             value = parsed_data.get(key)
             if isinstance(value, str):
                 try:
