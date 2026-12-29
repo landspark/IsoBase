@@ -10,11 +10,11 @@
 # Here put the import lib.
 import pytest
 from datetime import datetime, timezone
-import os
 
 from sqlalchemy import Column, Integer, String, DateTime
 from sqlalchemy.orm import DeclarativeBase
 
+from isobase.core.file_system import remove_file
 from isobase.database import configure_sql_db, SqlDbModelMixin, SqlDbService, sql_db
 
 class Base(DeclarativeBase):
@@ -35,8 +35,7 @@ def sqlite_db(tmp_path):
     svc.create_all(Base)
     yield svc
     svc.close()
-    if os.path.exists(db_path):
-        os.remove(db_path)
+    remove_file(str(db_path))
 
 def test_insert_and_find(sqlite_db):
     user = UserModelForTest(name="Alice")

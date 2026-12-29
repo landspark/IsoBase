@@ -14,12 +14,13 @@ SQL databases.
 # Here put the import lib.
 from __future__ import annotations
 from datetime import datetime, timezone, tzinfo
-from os import path, remove
 from typing import Any, Callable, ClassVar, Dict, List, Optional, Sequence, Tuple, TypeVar
 
 from sqlalchemy import Engine, create_engine, delete as sa_delete, select, update as sa_update
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.exc import SQLAlchemyError
+
+from isobase.core.file_system import remove_file
 
 
 T = TypeVar("T", bound="SqlDbModelMixin")
@@ -71,8 +72,8 @@ class SqlDbService(object):
         Returns:
             SqlDbService: The configured SQLite service.
         """
-        if overwrite and path.isfile(filepath):
-            remove(filepath)
+        if overwrite:
+            remove_file(filepath)
         return cls(uri=f"sqlite:///{filepath}")
 
     def configure(
