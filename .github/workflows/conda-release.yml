@@ -65,17 +65,23 @@ jobs:
           echo "Build completed. Artifacts:"
           ls -R output_bld
 
-      - name: Add conda to system path
-        run: |
-          echo $CONDA/bin >> $GITHUB_PATH
+      - name: Setup Miniconda
+        if: github.event_name == 'release' || inputs.upload == true
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          activate-environment: ""
+          auto-activate: true
 
       - name: Install Anaconda Client
         if: github.event_name == 'release' || inputs.upload == true
+        shell: bash -el {0}
         run: |
-          conda install -y anaconda-client
+          conda install -y -c conda-forge anaconda-client
 
       - name: Upload to Anaconda Cloud
         if: github.event_name == 'release' || inputs.upload == true
+        shell: bash -el {0}
         env:
           ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_TOKEN }}
         run: |
