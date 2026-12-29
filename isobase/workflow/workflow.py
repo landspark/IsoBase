@@ -381,9 +381,9 @@ class WorkFlow(ExecutionEntity):
         control_workunit (ControlWorkUnit): The outer ControlWorkUnit instance hosting the current workflow.
         workunits (List[WorkFlow]): A list of WorkUnit instance carried by this workflow.
         intermediate_data_mapper (dict): Runtime intermediate data for the current layer of workflow.
-        inherited_data_mapper (dict): Data inherited from parent workflow.
+        outer_data_mappers (List[dict]): Data mappers from outer workflows.
         nested_control_unit_return_keys (list): The return keys of nested ControlWorkUnit instances (e.g. loop)
-                                                Keys stored in it will not be inherited to prevent the `inherited_data_mapper` from being toooo large.
+                                                Keys stored in it will not be inherited to prevent `outer_data_mappers` from growing too large.
         locator (List[int]): A list of the hierarchical indexes to locate the current workflow.
                                   If the current workflow is at the outermost level, this value is an empty list.
         execution_status (int): A flag indicating the execution status of the WorkFlow instance. Using value from `class ExecutionStatus`.
@@ -946,8 +946,8 @@ class WorkUnit(ExecutionEntity):
         super().deprecate_and_delete()
 
     def update_args_value_from_data_mapper(self, commit_update: bool = True) -> list:
-        """Update the `args_dict_to_pass` by mapping data from `workflow.intermediate_data_mapper` or `workflow.inherited_data_mapper`.
-        If a value is mapped in both `inherited_data_mapper` and `intermediate_data_mapper`,
+        """Update the `args_dict_to_pass` by mapping data from `workflow.intermediate_data_mapper` or `workflow.outer_data_mappers`.
+        If a value is mapped in both `outer_data_mappers` and `intermediate_data_mapper`,
         then the latter one will overwrite the former one.
 
         Args:
@@ -1042,7 +1042,7 @@ class WorkUnit(ExecutionEntity):
             return isinstance(arg_value, annotation)
 
     def __load_data_mapper_value(self, param_name: str, arg_value: str) -> Tuple[bool, Any]:
-        """Load data from `intermediate_data_mapper` or `inherited_data_mapper`.
+        """Load data from `intermediate_data_mapper` or `outer_data_mappers`.
         
         Returns:
             A tuple containing a boolean value of "whether to skip type inspection" and loaded `arg_value`.
@@ -1128,7 +1128,7 @@ class WorkUnit(ExecutionEntity):
                     pass
                 continue
 
-            # Load data from `intermediate_data_mapper` or `inherited_data_mapper`.
+            # Load data from `intermediate_data_mapper` or `outer_data_mappers`.
             LOGGER.debug(f"{self.api_key}, param_name: {param.name}, arg_value: {arg_value}")
             skip_type_inspection = False
             if VarFormatter.is_variable_formatted(arg_value):   # Check if the arg_value is a formatted as a value name.
