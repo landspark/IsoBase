@@ -1,0 +1,83 @@
+#! python3
+# -*- encoding: utf-8 -*-
+"""Unit tests for MongoDB model helpers.
+
+@File   :   test_mongo.py
+@Created:   2026/12/29
+@Author :   SwordJack
+@Contact:   https://github.com/SwordJack/
+"""
+
+from datetime import datetime, timezone
+
+import pytest
+
+from isobase.database.mongo import MongoDbModel, MongoDbService
+
+
+class _FakeResult:
+    """Mimics the PyMongo result objects used by model methods."""
+
+    def __init__(self, inserted_id=None, modified_count=0):
+        self.inserted_id = inserted_id
+        self.modified_count = modified_count
+
+
+class _FakeCollection:
+    """In-memory replacement for a PyMongo collection."""
+
+    def __init__(self):
+        self.inserted = []
+        self.updates = []
+        self._next_id = 1
+
+    def insert_one(self, document, session=None):
+        doc = dict(document)
+        if "_id" not in doc:
+            doc["_id"] = f"generated-{self._next_id}"
+            self._next_id += 1
+        self.inserted.append(doc)
+        return _FakeResult(inserted_id=doc["_id"])
+
+    def update_one(self, filter_, update, session=None):
+        self.updates.append(update)
+        return _FakeResult(modified_count=1)
+
+
+class _TestDoc(MongoDbModel):
+    """Concrete model used by the unit tests."""
+
+    collection_name = "unit_test_docs"
+
+
+@pytest.fixture
+def fake_collection(monkeypatch):
+    """Provides a fake collection and timezone-aware service for _TestDoc."""
+    collection = _FakeCollection()
+    service = MongoDbService(time_zone=timezone.utc)
+    monkeypatch.setattr(_TestDoc, "mongo_service", service)
+    monkeypatch.setattr(_TestDoc, "get_collection", classmethod(lambda cls: collection))
+    return collection
+
+
+def test_insert_sets_timestamps_when_missing(fake_collection):
+    """insert() populates both timestamps when they are not provided."""
+    doc = _TestDoc(title="x")
+    doc.insert()
+
+    assert doc.created_time is not None
+    assert doc.updated_time == doc.created_time
+    assert fake_collection.inserted[-1]["created_time"] == doc.created_time
+
+
+def test_insert_preserves_provided_timestamps(fake_collection):
+    """insert() keeps timestamps provided at construction time."""
+    created = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    updated = datetime(2021, 1, 1, tzinfo=timezone.utc)
+    doc = _TestDoc(title="x", created_time=created, updated_time=updated)
+    doc.insert()
+
+    assert doc.created_time == created
+    assert doc.updated_time == updated
+    assert fake_collection.inserted[-1]["created_time"] == created
+    assert fake_collection.inserted[-1]["updated_time"] == updated

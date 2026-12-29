@@ -171,6 +171,8 @@ class MongoDbModel(ABC):
     collection_name: ClassVar[Optional[str]] = None
     mongo_service: ClassVar[MongoDbService] = mongo_db
     _supports_transactions: ClassVar[Optional[bool]] = None
+    created_time: Optional[datetime] = None
+    updated_time: Optional[datetime] = None
 
     def __init__(
         self,
@@ -476,8 +478,11 @@ class MongoDbModel(ABC):
         Returns:
             Any: The inserted document id.
         """
-        self.created_time = datetime.now(tz=self.mongo_service.time_zone)
-        self.updated_time = self.created_time
+        now = datetime.now(tz=self.mongo_service.time_zone)
+        if self.created_time is None:
+            self.created_time = now
+        if self.updated_time is None:
+            self.updated_time = now
         data = self.to_dict(to_database=True)
         custom_id = data.pop("_id", None)
         data.pop("id", None)
