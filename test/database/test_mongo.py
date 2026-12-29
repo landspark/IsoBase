@@ -81,3 +81,13 @@ def test_insert_preserves_provided_timestamps(fake_collection):
     assert doc.updated_time == updated
     assert fake_collection.inserted[-1]["created_time"] == created
     assert fake_collection.inserted[-1]["updated_time"] == updated
+
+
+def test_insert_preserves_custom_id(fake_collection):
+    """insert() keeps a custom _id and syncs it with the insert result."""
+    doc = _TestDoc(_id="custom-id", title="x")
+    inserted_id = doc.insert()
+
+    assert inserted_id == "custom-id"
+    assert doc._id == "custom-id"
+    assert fake_collection.inserted[-1]["_id"] == "custom-id"

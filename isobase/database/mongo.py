@@ -484,11 +484,11 @@ class MongoDbModel(ABC):
         if self.updated_time is None:
             self.updated_time = now
         data = self.to_dict(to_database=True)
-        custom_id = data.pop("_id", None)
         data.pop("id", None)
+        if data.get("_id") is None:
+            data.pop("_id", None)
         result = self.get_collection().insert_one(data, session=session)
-        if not custom_id:
-            self._id = result.inserted_id
+        self._id = result.inserted_id
         return result.inserted_id
 
     def update(self, session: Any = None) -> int:
