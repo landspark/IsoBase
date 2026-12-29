@@ -29,6 +29,8 @@ class FakeEmbedding(BaseEmbeddingClient):
         return [[float(i)] * 128 for i in range(len(texts))]
     def embed_query(self, query, **kwargs):
         return [0.5] * 128
+    def fetch_dimensions(self):
+        return 128
     @property
     def dimensions(self):
         return 128
@@ -160,7 +162,7 @@ store = MemoryKnowledgeStore()
 # SQLite / PostgreSQL
 from isobase.knowledge.stores import SqlKnowledgeStore
 from isobase.database.sql import SqlDbService
-store = SqlKnowledgeStore(SqlDbService(connection_url="sqlite:///knowledge.db"))
+store = SqlKnowledgeStore(SqlDbService(uri="sqlite:///knowledge.db"))
 
 # MongoDB
 from isobase.knowledge.stores import MongoKnowledgeStore
@@ -170,13 +172,13 @@ store = MongoKnowledgeStore()
 ## LLM Integration
 
 ```python
-from isobase.llm.tools import ToolSet
+from isobase.llm import OpenAIChat
 from isobase.llm.tools.knowledge import create_knowledge_search_tool
 
-toolset = ToolSet()
-toolset.add_tool(create_knowledge_search_tool(service, kb.id, top_k=3))
-
-client.ask("What is RAG?", tools=list(toolset))
+kb_tool = create_knowledge_search_tool(service, kb.id, top_k=3)
+client = OpenAIChat(api_key="sk-...", tools=[kb_tool])
+resp = client.ask("What is RAG?")
+print(resp.content)
 ```
 
 ## Run Examples

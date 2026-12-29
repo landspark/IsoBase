@@ -81,41 +81,15 @@ Use the convenience factory shipped in `isobase.llm.tools.knowledge`:
 
 ```python
 from isobase.llm import OpenAIChat
-from isobase.llm.tools import ToolSet
 from isobase.llm.tools.knowledge import create_knowledge_search_tool
 
 # Create knowledge search tool
 kb_tool = create_knowledge_search_tool(service, kb.id, top_k=3)
 
-# Add to toolset
-toolset = ToolSet()
-toolset.add_tool(kb_tool)
-
-# Initialize LLM client
-from isobase.llm import OpenAIChat
-llm = OpenAIChat(api_key="your_openai_key")
-
-# Generate with tool access
-response = llm.generate(
-    messages=[
-        {"role": "user", "content": "What is RAG and how does it work?"}
-    ],
-    tools=toolset.to_openai_schema(),
-)
-
-# Handle tool calls
-if response.tool_calls:
-    tool_results, _ = toolset.execute_tool_calls(response.tool_calls)
-
-    # Send tool results back to LLM
-    messages = [
-        {"role": "user", "content": "What is RAG and how does it work?"},
-        {"role": "assistant", "tool_calls": response.tool_calls},
-        {"role": "tool", "content": str(tool_results[0])}
-    ]
-
-    final_response = llm.generate(messages=messages)
-    print(final_response.content)
+# Initialize LLM client with the tool; ask() runs the tool-calling loop
+llm = OpenAIChat(api_key="your_openai_key", tools=[kb_tool])
+response = llm.ask("What is RAG and how does it work?")
+print(response.content)
 ```
 
 ### Option 2: Manual Context Injection
@@ -204,9 +178,7 @@ client = OpenAIEmbeddingClient(
 ## Architecture
 
 ```
-isobase/llm/tools/knowledge/
-│   ├── __init__.py      # create_knowledge_search_tool factory
-│   └── tools.py         # Tool implementation
+isobase/llm/tools/knowledge.py   # create_knowledge_search_tool factory
 
 isobase/knowledge/
 ├── entities.py          # Core DTOs (KnowledgeBase, Document, Chunk, RetrievalResult, RetrievalOption)
@@ -232,8 +204,7 @@ isobase/knowledge/
 │   ├── rank_fusion.py  # RankFusion (RRF) + FusedResult
 │   └── providers/      # Provider-specific implementations
 │       └── openai_reranker.py
-├── service.py          # KnowledgeBaseService orchestration
-└── tools.py            # LLM tool wrappers
+└── service.py          # KnowledgeBaseService orchestration
 ```
 
 ## Core Concepts
@@ -471,7 +442,7 @@ Persistent storage using SQLAlchemy (SQLite / PostgreSQL):
 from isobase.knowledge.stores import SqlKnowledgeStore
 from isobase.database.sql import SqlDbService
 
-db_service = SqlDbService(connection_url="sqlite:///knowledge.db")
+db_service = SqlDbService(uri="sqlite:///knowledge.db")
 store = SqlKnowledgeStore(db_service)
 ```
 
@@ -586,7 +557,6 @@ Follows existing patterns:
 - ✅ Core interfaces (`entities.py`)
 - ✅ Fixed-size chunker (`FixedSizeChunker`)
 - ✅ OpenAI-compatible embedding client (with `dimensions` auto-detection)
-- ✅ `ModelRegistry` — embedding model registry with lazy dimensions fetch
 - ✅ In-memory store (`MemoryKnowledgeStore`)
 - ✅ `KnowledgeBaseService` — high-level indexing + retrieval orchestration
 - ✅ LLM tool integration (`create_knowledge_search_tool`)
@@ -605,8 +575,8 @@ Follows existing patterns:
 - ✅ `ChunkSection(content, metadata)` return type, `BaseChunker.chunk() → List[ChunkSection]`
 - ✅ `FixedSizeChunker` — returns `ChunkSection` with `chunk_strategy: "fixed"`
 - ✅ `MarkdownChunker` — ATX heading-aware splitter with `heading_path` tracking
-- ✅ `TextFixer.normalize()` — BOM removal, line ending unification, ATX spacing
-- ✅ `TextFixer.extract_front_matter()` — YAML front matter extraction
+- ✅ `MarkdownFixer.normalize()` — BOM removal, line ending unification, ATX spacing
+- ✅ `MarkdownFixer.extract_front_matter()` — YAML front matter extraction
 - ✅ `KnowledgeBaseService.index_text()` — stores chunker-provided metadata on `KnowledgeChunk`
 - ✅ 42 unit tests (6 chunking + 36 text fixer)
 

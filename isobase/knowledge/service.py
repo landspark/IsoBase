@@ -217,7 +217,7 @@ class KnowledgeBaseService:
             results = service.retrieve(
                 query="What is RAG?",
                 knowledge_base_id=kb.id,
-                option=RetrievalOption(top_k=3),
+                options=RetrievalOption(top_k=3),
             )
             for result in results:
                 print(f"Score: {result.score:.3f}", result.score_source)

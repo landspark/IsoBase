@@ -73,40 +73,15 @@ for result in results:
 
 ```python
 from isobase.llm import OpenAIChat
-from isobase.llm.tools import ToolSet
 from isobase.llm.tools.knowledge import create_knowledge_search_tool
 
 # 创建知识搜索工具
 kb_tool = create_knowledge_search_tool(service, kb.id, top_k=3)
 
-# 添加到工具集
-toolset = ToolSet()
-toolset.add_tool(kb_tool)
-
-# 初始化 LLM 客户端
-llm = OpenAIChat(api_key="your_openai_key")
-
-# 使用工具生成
-response = llm.generate(
-    messages=[
-        {"role": "user", "content": "RAG 是什么以及如何工作？"}
-    ],
-    tools=toolset.to_openai_schema(),
-)
-
-# 处理工具调用
-if response.tool_calls:
-    tool_results, _ = toolset.execute_tool_calls(response.tool_calls)
-
-    # 将工具结果返回给 LLM
-    messages = [
-        {"role": "user", "content": "RAG 是什么以及如何工作？"},
-        {"role": "assistant", "tool_calls": response.tool_calls},
-        {"role": "tool", "content": str(tool_results[0])}
-    ]
-
-    final_response = llm.generate(messages=messages)
-    print(final_response.content)
+# 初始化 LLM 客户端；ask() 自动执行工具调用循环
+llm = OpenAIChat(api_key="your_openai_key", tools=[kb_tool])
+response = llm.ask("RAG 是什么以及如何工作？")
+print(response.content)
 ```
 
 ### 方式 2：手动上下文注入
@@ -195,9 +170,7 @@ client = OpenAIEmbeddingClient(
 ## 架构
 
 ```
-isobase/llm/tools/knowledge/
-│   ├── __init__.py      # create_knowledge_search_tool 工厂函数
-│   └── tools.py         # 工具实现
+isobase/llm/tools/knowledge.py   # create_knowledge_search_tool 工厂函数
 
 isobase/knowledge/
 ├── entities.py          # 核心 DTO（KnowledgeBase, Document, Chunk, RetrievalResult, RetrievalOption）
@@ -223,8 +196,7 @@ isobase/knowledge/
 │   ├── rank_fusion.py  # RankFusion（RRF 融合）+ FusedResult
 │   └── providers/      # 厂商特定实现
 │       └── openai_reranker.py
-├── service.py          # KnowledgeBaseService 编排
-└── tools.py            # LLM 工具包装器
+└── service.py          # KnowledgeBaseService 编排
 ```
 
 ## 核心概念
@@ -449,7 +421,7 @@ store = MemoryKnowledgeStore()
 from isobase.knowledge.stores import SqlKnowledgeStore
 from isobase.database.sql import SqlDbService
 
-db_service = SqlDbService(connection_url="sqlite:///knowledge.db")
+db_service = SqlDbService(uri="sqlite:///knowledge.db")
 store = SqlKnowledgeStore(db_service)
 ```
 
@@ -493,7 +465,6 @@ store = MongoKnowledgeStore(mongo_service)
 - ✅ 核心接口（`entities.py`）
 - ✅ 固定大小分块器（`FixedSizeChunker`）
 - ✅ OpenAI 兼容嵌入客户端（支持 `dimensions` 自动检测）
-- ✅ `ModelRegistry` — 嵌入模型注册表，支持 lazy 维度获取
 - ✅ 内存存储（`MemoryKnowledgeStore`）
 - ✅ `KnowledgeBaseService` — 高层索引 + 检索编排
 - ✅ LLM 工具集成（`create_knowledge_search_tool`）
@@ -512,8 +483,8 @@ store = MongoKnowledgeStore(mongo_service)
 - ✅ `ChunkSection(content, metadata)` 返回类型，`BaseChunker.chunk() → List[ChunkSection]`
 - ✅ `FixedSizeChunker` — 返回带 `chunk_strategy: "fixed"` 的 `ChunkSection`
 - ✅ `MarkdownChunker` — ATX 标题感知分块，附带 `heading_path` 追踪
-- ✅ `TextFixer.normalize()` — BOM 去除、行尾统一、ATX 间距规范化
-- ✅ `TextFixer.extract_front_matter()` — YAML 前置元数据提取
+- ✅ `MarkdownFixer.normalize()` — BOM 去除、行尾统一、ATX 间距规范化
+- ✅ `MarkdownFixer.extract_front_matter()` — YAML 前置元数据提取
 - ✅ `KnowledgeBaseService.index_text()` — 将 chunker 元数据存入 `KnowledgeChunk`
 - ✅ 42 个单元测试（6 chunking + 36 text fixer）
 
