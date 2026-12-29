@@ -41,7 +41,7 @@ A JSON "order" describes a nested execution tree. Each unit calls a Python API r
 - All other `args` keys at the `general` root (besides `workunits` / `working_directory`) become globally available variables.
 - `working_directory` can be supplied in `general.args`; explicit `working_directory=` passed to the constructor takes priority.
 - Built-in widget APIs: `get_item(obj, index=0)`, `get_attr(obj, attr_chain)`.
-- Control `api` keys: `general`, `workflow`, `loop`, `cluster_batch`.
+- Control `api` keys: `general`, `workflow`, `loop`, `cluster_batch` (cluster batch is under construction).
 
 ### Loop
 

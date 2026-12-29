@@ -1,5 +1,7 @@
 # Database Module
 
+> This module is under active development.
+
 ## Introduction
 
 The `isobase.database` module provides database access utilities for IsoBase. Its long-term goal is to define a unified interface for working with relational databases (such as SQLite and PostgreSQL) and non-relational databases (such as MongoDB).

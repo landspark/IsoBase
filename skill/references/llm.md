@@ -170,6 +170,6 @@ Use `BaseLLMClient.build_user_message_content(prompt, images=None)` or `client.b
 - `convert_image_to_data_url(image)` — OpenAI data URL.
 - `convert_image_to_base64(image)` — returns `(media_type, base64_data)` for Anthropic.
 
-## Out of Scope
+## Not Implemented
 
 MCP, async clients, structured outputs, prompt caching/batching, OpenAI Responses API, Gemini, and automatic RAG orchestration are not implemented.
