@@ -21,24 +21,10 @@ from pymongo.collection import Collection
 from pymongo.database import Database
 from pymongo.errors import OperationFailure
 
+from isobase.utils import is_none_or_empty
+
 
 T = TypeVar("T", bound="MongoDbModel")
-
-
-def _is_none_or_empty(value: Any) -> bool:
-    """Checks whether a value should be treated as none or empty.
-
-    Args:
-        value (Any): The value to check.
-
-    Returns:
-        bool: True for ``None``, empty strings/bytes, or empty collections.
-    """
-    if value is None:
-        return True
-    return isinstance(
-        value, (str, bytes, bytearray, list, tuple, dict, set, frozenset)
-    ) and len(value) == 0
 
 
 class MongoDbService(object):
@@ -599,7 +585,7 @@ class MongoDbModel(ABC):
         update_data = {}
 
         for field_name, field_value in mapper.items():
-            if skip_none_or_empty and _is_none_or_empty(field_value):
+            if skip_none_or_empty and is_none_or_empty(field_value):
                 continue
             has_attr = hasattr(self, field_name)
             if has_attr or add_nonexistent_attrs:
