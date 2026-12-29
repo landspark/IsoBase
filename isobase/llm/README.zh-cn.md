@@ -181,7 +181,7 @@ resp = anthropic.ask("结合刚才的工具调用结果回答我。", stream=Fal
 ## 模块结构
 
 - `entities.py` —— `LLMMessage`、`LLMMessageHistory`、`MessageContentBlock`、`LLMResponse`、`TokenUsage` 与 `ToolCall` 数据类；用作输入和每个客户端方法的标准化返回类型。
-- `providers/base.py` —— `BaseLLMClient` 抽象接口（`ask`、`generate`、`generate_stream`、`from_neutral_message`、`to_neutral_message`、`from_neutral_history`）以及用于多模态消息的 `build_user_message_content`。
+- `providers/base.py` —— `BaseLLMClient` 抽象接口（`ask`、`generate`、`generate_stream`、`from_neutral_message`、`to_neutral_message`、`from_neutral_history`）以及用于多模态消息的 `BaseLLMClient.build_user_message_content` 类方法。
 - `providers/openai_chat.py` —— `OpenAIChat`，OpenAI Chat Completion 兼容客户端。
 - `providers/anthropic_messages.py` —— `AnthropicMessages`，Anthropic Messages 兼容客户端（按其对接的 Messages API 命名，与 `OpenAIChat` 按 Chat Completion API 命名同理）。
 - `tools/base.py` —— `FunctionTool` 与 `ToolSet`；中立工具表示及执行引擎。
@@ -198,7 +198,7 @@ resp = anthropic.ask("结合刚才的工具调用结果回答我。", stream=Fal
 - `BaseLLMClient` 抽象接口与标准化的 `LLMResponse` / `TokenUsage`。
 - `OpenAIChat` provider：非流式、流式、多轮工具调用、多模态图像输入、出错时保留历史。
 - `AnthropicMessages` provider：非流式、流式、多轮工具调用、多模态图像输入、扩展思考、顶层 `system`、必填 `max_tokens`，以及对发送 `message_start.content: null` 的兼容网关的健壮处理。
-- 中立 `FunctionTool`，含 OpenAI/Anthropic schema 双向转化与共享的执行核（`ToolSet.execute_tool_calls` / `execute_tool_calls_anthropic`）。
+- 中立 `FunctionTool`，其 schema 由各 provider 转换为各自的厂商线格式，并提供共享的执行核（`ToolSet.execute_tool_calls`）。
 - 通过 `isobase.llm.tools.knowledge.create_knowledge_search_tool` 集成知识库检索工具。
 - `SearchTool` 双引擎架构联网搜索（原生提供商搜索 + 自定义搜索引擎回退 `TavilySearchProvider` / `BraveSearchProvider`）。
 - 厂商中立的消息历史（`LLMMessage` / `LLMMessageHistory` / `MessageContentBlock`），支持与 provider 原生格式的双向转换（`from_neutral_message` / `to_neutral_message` / `from_neutral_history`）、JSON 序列化以及跨 provider 的对话转移。

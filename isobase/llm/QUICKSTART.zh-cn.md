@@ -60,7 +60,7 @@ resp = client.ask("给我讲个笑话。")
 定义一次工具——适用于所有提供商。
 
 ```python
-from isobase.llm.tools import FunctionTool, ToolSet
+from isobase.llm.tools import FunctionTool
 
 def get_weather(city: str) -> tuple[bool, str]:
     """获取指定城市的当前天气。
@@ -72,11 +72,9 @@ def get_weather(city: str) -> tuple[bool, str]:
 
 # 自动从 Python 函数签名和 Docstring 生成 name、description 和参数 Schema
 tool = FunctionTool(get_weather)
-toolset = ToolSet()
-toolset.add_tool(tool)
 
 # ask() 自动处理工具调用循环
-client = OpenAIChat(api_key="sk-...", tools=list(toolset))
+client = OpenAIChat(api_key="sk-...", tools=[tool])
 resp = client.ask("巴黎天气怎么样？")
 print(resp.content)  # "巴黎当前 22°C，晴。"
 ```
@@ -107,10 +105,8 @@ tool = FunctionTool(
 from isobase.llm.tools.search import SearchTool
 
 search = SearchTool()
-toolset = ToolSet()
-toolset.add_tool(search.to_function_tool())
 
-client = OpenAIChat(api_key="sk-...", tools=list(toolset))
+client = OpenAIChat(api_key="sk-...", tools=[search])
 resp = client.ask("关于 AI 的最新新闻")
 ```
 
@@ -119,7 +115,7 @@ resp = client.ask("关于 AI 的最新新闻")
 ```python
 from isobase.llm.tools.search.providers import TavilySearchProvider
 
-search = SearchTool(search_provider=TavilySearchProvider(api_key="tvly-..."))
+search = SearchTool(provider=TavilySearchProvider(api_key="tvly-..."))
 ```
 
 ### 6. 执行回调
@@ -176,11 +172,11 @@ resp = anthropic.ask("结合刚才的工具调用结果回答我。", stream=Fal
 
 ```python
 from PIL import Image
-from isobase.llm.providers.base import build_user_message_content
+from isobase.llm.providers.base import BaseLLMClient
 
 img = Image.open("photo.jpg")
 messages = [
-    {"role": "user", "content": build_user_message_content("描述这张图片：", [img])},
+    {"role": "user", "content": BaseLLMClient.build_user_message_content("描述这张图片：", [img])},
 ]
 resp = client.generate(messages=messages)
 ```
@@ -206,7 +202,6 @@ from isobase.knowledge import KnowledgeBaseService
 from isobase.knowledge.embeddings import OpenAIEmbeddingClient
 from isobase.knowledge.chunking import FixedSizeChunker
 from isobase.knowledge.stores import MemoryKnowledgeStore
-from isobase.llm.tools import ToolSet
 from isobase.llm.tools.knowledge import create_knowledge_search_tool
 
 # 1. 搭建知识库服务
@@ -219,11 +214,10 @@ kb = service.create_knowledge_base(name="技术文档")
 service.index_text(kb.id, "IsoBase 是一个厂商中立的自动化框架。", title="简介")
 
 # 2. 创建绑定到该知识库的搜索工具
-toolset = ToolSet()
-toolset.add_tool(create_knowledge_search_tool(service, kb.id, top_k=3))
+kb_tool = create_knowledge_search_tool(service, kb.id, top_k=3)
 
 # 3. 让 LLM 使用该工具
-client = OpenAIChat(api_key="sk-...", tools=list(toolset))
+client = OpenAIChat(api_key="sk-...", tools=[kb_tool])
 resp = client.ask("什么是 IsoBase？")
 print(resp.content)
 ```
@@ -231,17 +225,20 @@ print(resp.content)
 **多个知识库？** 为每个知识库使用不同的 `tool_name`：
 
 ```python
-toolset.add_tool(create_knowledge_search_tool(service, kb_tech.id, tool_name="search_tech_docs"))
-toolset.add_tool(create_knowledge_search_tool(service, kb_hr.id,   tool_name="search_hr_policies"))
+tools = [
+    create_knowledge_search_tool(service, kb_tech.id, tool_name="search_tech_docs"),
+    create_knowledge_search_tool(service, kb_hr.id,   tool_name="search_hr_policies"),
+]
+client = OpenAIChat(api_key="sk-...", tools=tools)
 ```
 
 **自定义描述？** 告诉模型每个知识库的内容：
 
 ```python
-toolset.add_tool(create_knowledge_search_tool(
+kb_tool = create_knowledge_search_tool(
     service, kb.id,
     description="搜索内部产品 wiki 中的 API 参考资料和更新日志。",
-))
+)
 ```
 
 高级检索模式（稀疏 / 混合 / 重排序）见 [Knowledge Base Quick Start](../knowledge/QUICKSTART.zh-cn.md)。

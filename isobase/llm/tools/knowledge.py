@@ -51,8 +51,7 @@ def create_knowledge_search_tool(
         from isobase.llm.tools import ToolSet
 
         kb_tool = create_knowledge_search_tool(service, kb.id, top_k=3)
-        toolset = ToolSet()
-        toolset.add_tool(kb_tool)
+        toolset = ToolSet(tools=[kb_tool])
     """
 
     def search_knowledge_base(query: str, limit: Optional[int] = None) -> str:
