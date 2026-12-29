@@ -269,6 +269,9 @@ class MongoDbModel(ABC):
     def from_dict(cls: type[T], data: dict) -> T:
         """Deserializes a dictionary into a model instance.
 
+        ISO-8601 strings for ``created_time`` and ``updated_time`` are
+        converted to ``datetime``; all other string fields are kept as-is.
+
         Args:
             data (dict): The source dictionary.
 
@@ -276,7 +279,8 @@ class MongoDbModel(ABC):
             MongoDbModel: An instance of the class.
         """
         parsed_data = data.copy()
-        for key, value in parsed_data.items():
+        for key in ("created_time", "updated_time"):
+            value = parsed_data.get(key)
             if isinstance(value, str):
                 try:
                     parsed_data[key] = datetime.fromisoformat(value)

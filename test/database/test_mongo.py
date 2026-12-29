@@ -91,3 +91,22 @@ def test_insert_preserves_custom_id(fake_collection):
     assert inserted_id == "custom-id"
     assert doc._id == "custom-id"
     assert fake_collection.inserted[-1]["_id"] == "custom-id"
+
+
+def test_from_dict_only_converts_timestamp_fields(fake_collection):
+    """from_dict() parses ISO strings only for timestamp fields."""
+    doc = _TestDoc.from_dict(
+        {
+            "title": "2024-01-01",
+            "content": "2024-01-01T10:00:00+00:00",
+            "created_time": "2024-01-01T10:00:00+00:00",
+            "updated_time": "2024-01-02T10:00:00+00:00",
+        }
+    )
+
+    assert doc.title == "2024-01-01"
+    assert isinstance(doc.title, str)
+    assert doc.content == "2024-01-01T10:00:00+00:00"
+    assert isinstance(doc.content, str)
+    assert doc.created_time == datetime(2024, 1, 1, 10, tzinfo=timezone.utc)
+    assert doc.updated_time == datetime(2024, 1, 2, 10, tzinfo=timezone.utc)
