@@ -12,7 +12,7 @@ IsoBase (Isomorphic Base) is a Python library (no `setup.py`; code is imported r
 | LLM layer       | `isobase.llm`                                                         | Provider-neutral chat clients, tools, streaming, tool calling, neutral message history |
 | Knowledge base  | `isobase.knowledge`                                                   | Chunking, embeddings, stores (memory/SQL/Mongo), dense/sparse/hybrid retrieval, rerank |
 | Workflow engine | `isobase.workflow`                                                    | JSON "order" files → execution trees with optional SQL status persistence, snapshot/resume |
-| Supporting      | `isobase.core`, `isobase.database`, `isobase.locale`, `isobase.utils` | Logging, files, images; SQL/Mongo services; locale/phone helpers; JSON/Markdown fixers |
+| Supporting      | `isobase.core`, `isobase.database`, `isobase.locale`, `isobase.utils` | Logging, files, images; SQL/Mongo services; locale/phone helpers; value helpers and JSON/Markdown fixers |
 
 ## Import Map
 
@@ -36,7 +36,7 @@ from isobase.knowledge.retrieval import RetrievalPipeline, SparseRetriever, Rank
 from isobase.workflow import GeneralWorkUnit, WorkFlow, WorkUnit, UNIT_API_MAPPER, StatusCode
 from isobase.database import SqlDbService, SqlDbModelMixin, configure_sql_db, sql_db
 from isobase.database import MongoDbService, MongoDbModel, configure_mongo_db, mongo_db
-from isobase.utils import JsonFixer, MarkdownFixer
+from isobase.utils import JsonFixer, MarkdownFixer, is_none_or_empty, none_if_empty
 ```
 
 ## Core Design Rules
@@ -105,14 +105,14 @@ return_key, return_value = general.execute()
 
 JSON order units are dicts `{"api": ..., "store_as": ..., "args": {...}}`; strings like ``"`var_name`"`` are resolved from workflow variables at runtime.
 
-## API Notes & Pitfalls
+## Usage Notes
 
-- `GeneralWorkUnit` constructors all accept `sql_service`; pass `SqlDbService.sqlite(path, overwrite=...)` to persist execution status to a local SQLite file. Without `sql_service`, status is not persisted.
-- `KnowledgeBaseService.retrieve(..., option=RetrievalOption(...))` uses the singular `option` keyword (same for `retrieve_as_context` and `RetrievalPipeline.search`).
-- `ToolSet` has `add_tool(tool)`, holds `.tools`, and is not iterable (`list(toolset)` raises `TypeError`). Use `tools=[tool]`, `ToolSet(tools=[tool])`, or `ToolSet().add_tool(tool)`. It has no schema-conversion methods.
-- `build_user_message_content` is a `BaseLLMClient` classmethod, not a module-level function; import `BaseLLMClient` from `isobase.llm.providers.base` (or call `client.build_user_message_content`).
-- `SqlDbService` takes `uri=` (or use `SqlDbService.sqlite(filepath, overwrite=False)`), not `connection_url=`.
-- Mongo global config is `configure_mongo_db(...)`; reloading a snapshot uses `reload_json_filepath(path)` / `reload_json_string(...)` / `reload_json_file_object(...)`; the transaction wrapper is `execute_transaction(...)`.
+- `GeneralWorkUnit` constructors accept `sql_service`; pass `SqlDbService.sqlite(path, overwrite=...)` to persist execution status to a local SQLite file. Without `sql_service`, status is not persisted.
+- Pass retrieval options via the singular `option=RetrievalOption(...)` keyword to `KnowledgeBaseService.retrieve()`, `retrieve_as_context()`, and `RetrievalPipeline.search()`.
+- `ToolSet` supports `add_tool(tool)`; pass a tool list or the `ToolSet` object directly to client constructors (it is not iterable, so avoid `list(toolset)`).
+- Call `BaseLLMClient.build_user_message_content(...)` or `client.build_user_message_content(...)` for multimodal message construction.
+- Use `SqlDbService(uri=...)` or `SqlDbService.sqlite(filepath, overwrite=False)` for local SQLite files.
+- Use `configure_mongo_db(...)` for Mongo configuration, `reload_json_filepath` / `reload_json_string` / `reload_json_file_object` for snapshot reloading, and `execute_transaction(...)` for transactions.
 
 ## Reference Files
 
@@ -120,5 +120,5 @@ JSON order units are dicts `{"api": ..., "store_as": ..., "args": {...}}`; strin
 - [references/knowledge.md](references/knowledge.md) — service API, retrieval modes, chunkers, stores, embeddings, rerankers
 - [references/workflow.md](references/workflow.md) — order JSON format, custom APIs, control units, snapshots/reload, status codes
 - [references/database.md](references/database.md) — SQL and Mongo services, model operations, transactions
-- [references/core-locale-utils.md](references/core-locale-utils.md) — logging, file system, images, locale/phone, JSON/Markdown fixers
+- [references/core-locale-utils.md](references/core-locale-utils.md) — logging, file system, images, locale/phone, value helpers, JSON/Markdown fixers
 - [references/development.md](references/development.md) — tests, env, code conventions, branches, packaging

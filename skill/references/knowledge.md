@@ -114,7 +114,7 @@ client = OpenAIChat(api_key="...", tools=toolset)   # or tools=[...]
 resp = client.ask("What is RAG?")
 ```
 
-Note: `ToolSet` is not iterable; do not use `list(toolset)`. `ToolSet.add_tool(tool)` is available for appending tools one by one.
+Pass a list of tools or the `ToolSet` object directly to client constructors; use `ToolSet.add_tool(tool)` to append tools one by one.
 
 Manual context injection alternative: `service.retrieve_as_context(...)`, then insert into the prompt.
 

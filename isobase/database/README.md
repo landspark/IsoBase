@@ -25,7 +25,7 @@ The module currently provides production-ready support for both non-relational a
 
 - `MongoDbService`: a framework-neutral holder for a PyMongo client, database, time zone, and transaction settings.
 - `MongoDbModel`: a base class for MongoDB-backed models with common CRUD and query operations.
-- MongoDB is fully supported for general-purpose application storage, document models, and execution records. However, note that it is **not** intended for embeddings or vector similarity search.
+- MongoDB is fully supported for general-purpose application storage, document models, execution records, and knowledge-base persistence.
 
 **2. SQL Relational Databases (`sql.py`)**
 
@@ -124,9 +124,15 @@ items = KnowledgeDocument.find_many({"title": "Example"})
 count = KnowledgeDocument.count({"view_count": {"$gt": 10}})
 
 # MongoDB-specific operations
-KnowledgeDocument.update_attributes({"title": "Updated"})
-KnowledgeDocument.inc_attributes({"view_count": 1})
+document.update_attributes({"title": "Updated"})
+document.inc_attributes({"view_count": 1})
 ```
+
+MongoDB model behavior:
+
+- `insert()` fills `created_time` / `updated_time` only when they are unset, preserving timestamps passed at construction; custom `_id` values are preserved and `document.id` reflects the inserted `_id`.
+- `from_dict()` parses ISO-8601 strings only for fields declared in `MongoDbModel.datetime_fields` (default `("created_time", "updated_time")`); subclasses can extend the tuple to declare additional datetime fields.
+- `update_attributes()` writes empty values as-is by default. Pass `skip_none_or_empty=True` to skip empty values, or `empty_as_none=True` to normalize them to `None` (mutually exclusive). The helpers `is_none_or_empty()` and `none_if_empty()` are available from `isobase.utils`.
 
 **For SQL Databases**, queries support standard simple kwargs alongside powerful SQLAlchemy expressions:
 
@@ -180,19 +186,7 @@ def create_records(session):
 # Executes within a managed SQL transaction or MongoDB transaction.
 # Automatically commits on success and rolls back on unhandled exceptions.
 created = User.execute_transaction(create_records)
-````
-
-## Intended Direction
-
-The database module is intended to be the unified persistence boundary for IsoBase applications. Future interfaces may cover:
-
-- backend-neutral repository or collection interfaces;
-- relational backends such as SQLite and PostgreSQL for structured application data;
-- non-relational backends such as MongoDB for unstructured application state and document records;
-- vector-capable backends (dedicated vector databases or PostgreSQL with `pgvector`) specifically serving LLM embeddings and retrieval indexes;
-- document and chunk storage, with cross-backend metadata filtering.
-
-Until those abstractions are introduced, code should depend only on the concrete backend service it needs and avoid adding Flask-style global context dependencies.
+```
 
 ## Notes for Contributors
 

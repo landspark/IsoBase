@@ -73,7 +73,7 @@ from isobase.llm import FunctionTool, ToolSet
   - Variadic `*args` / `**kwargs` are ignored during schema generation.
   - Explicit `name` / `description` / `parameters_schema` override auto-generation.
   - `execute(arguments_json: str) -> Any`.
-- `ToolSet(tools=None)`: holds a `.tools` list, `.add_tool(tool)` (appends a tool), and `.execute_tool_calls(tool_calls, callbacks=None) -> (results: list[Any], success_map: dict[str, bool])`. It has no schema-conversion methods and is not iterable (do not use `list(toolset)`). Construct with `ToolSet(tools=[tool])` or call `add_tool(tool)`.
+- `ToolSet(tools=None)`: holds a `.tools` list, `.add_tool(tool)` (appends a tool), and `.execute_tool_calls(tool_calls, callbacks=None) -> (results: list[Any], success_map: dict[str, bool])`. Construct with `ToolSet(tools=[tool])` or call `add_tool(tool)`; pass the object directly to client constructors.
 - Pass tools as `tools=[tool]` or `tools=ToolSet(tools=[tool])` to the client constructor.
 
 Tool callable convention: return value is passed back to the model; `tools/` is vendor-neutral and knows nothing about OpenAI/Anthropic formats.
@@ -163,13 +163,13 @@ resp = client.ask("Solve 27 * 453 step by step.")
 print(resp.reasoning_content, resp.content)
 ```
 
-`build_user_message_content(prompt, images=None)` is a `BaseLLMClient` classmethod (also callable as `client.build_user_message_content(...)`), not a module-level function. It returns a string for text-only or a content list for multimodal.
+Use `BaseLLMClient.build_user_message_content(prompt, images=None)` or `client.build_user_message_content(...)` to build user message content; it returns a string for text-only or a content list for multimodal.
 
 ## Image Helpers (`isobase.core.image_service`)
 
 - `convert_image_to_data_url(image)` — OpenAI data URL.
 - `convert_image_to_base64(image)` — returns `(media_type, base64_data)` for Anthropic.
 
-## Not Implemented (do not promise)
+## Not Implemented
 
-MCP, async clients, structured outputs, prompt caching/batching, OpenAI Responses API, Gemini, automatic RAG orchestration.
+MCP, async clients, structured outputs, prompt caching/batching, OpenAI Responses API, Gemini, and automatic RAG orchestration are not implemented.

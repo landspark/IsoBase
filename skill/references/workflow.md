@@ -1,6 +1,6 @@
 # IsoBase Workflow Engine (`isobase.workflow`)
 
-A JSON "order" describes a nested execution tree. Each unit calls a Python API registered in `UNIT_API_MAPPER`. Execution status is persisted to SQLite; `GeneralWorkUnit` can pickle snapshots for pause/resume.
+A JSON "order" describes a nested execution tree. Each unit calls a Python API registered in `UNIT_API_MAPPER`. Execution status can be persisted to a SQL database; `GeneralWorkUnit` can pickle snapshots for pause/resume.
 
 ## Execution Hierarchy
 
@@ -98,7 +98,7 @@ Other constructors:
 - `from_json_file_object(json_fobj, ..., sql_service=None, ...)`
 - `from_dict(unit_dict, ..., sql_service=None, ...)`
 
-Note: all four constructors accept `sql_service`; when omitted, execution status is not persisted. Use `SqlDbService.sqlite(filepath, overwrite=False)` for a local SQLite file.
+All four constructors accept `sql_service`; when omitted, execution status is not persisted. Use `SqlDbService.sqlite(filepath, overwrite=False)` for a local SQLite file.
 
 Behavior notes:
 - `execute()` temporarily `chdir`s into `working_directory` and returns `(return_key, return_value)`.
